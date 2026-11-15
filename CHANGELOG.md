@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Profile image descriptions are saved and returned by the API.
 - Excluding direct messages no longer hides private posts that mention you.
 - Corrected deleted-account visibility, invalid remote handles, and notification counts and IDs.
+- Streamed direct-message `conversation` events now match the conversations list for each participant: `accounts` lists everyone except that participant (the sender no longer appears in a conversation with themselves, and group recipients see every member), the status is shown from that participant's view, and the sender's copy is not unread.
+- A conversation whose latest message is your own is no longer listed as unread to you.
 
 ### Changed
 - Updated Mastodon compatibility to 4.7.5 and 4.6.11.

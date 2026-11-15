@@ -11,7 +11,6 @@ routers can call them unconditionally.
 
 from __future__ import annotations
 
-from typing import Any
 
 from fastapi import FastAPI
 from sqlalchemy import select
@@ -139,18 +138,29 @@ def emit_status_delete(app: FastAPI, session: Session, status: Status) -> None:
 
 
 def _emit_conversation(app: FastAPI, session: Session, status: Status, config: MastodonMockConfig) -> None:
-    """Publish a ``conversation`` event for a direct status to each recipient."""
-    from mastodon_mock.serializers.common import sid
+    """Publish a ``conversation`` event for a direct status to each participant.
+
+    Each participant gets the conversation as ``GET /api/v1/conversations`` would
+    show it to them: ``accounts`` is everyone in it *except* that participant,
+    ``last_status`` is serialized with them as the viewer, and ``unread`` is false
+    for the author (who has obviously read what they just sent). Earlier this sent
+    every participant ``accounts: [author]``, so the author's own stream described
+    a conversation with themselves and group recipients lost the other members.
+    """
+    from mastodon_mock.serializers.misc import serialize_conversation
     from mastodon_mock.serializers.statuses import serialize_status
 
-    last_status = serialize_status(session, status, config, None)
-    for account_id in _direct_recipients(session, status):
-        payload: dict[str, Any] = {
-            "id": sid(status.id),
-            "unread": True,
-            "accounts": [last_status["account"]],
-            "last_status": last_status,
-        }
+    participants = _direct_recipients(session, status)
+    conversation_id = str(status.id)  # same scheme as routers.conversations._conversation_id
+    for account_id in participants:
+        viewer = session.get(Account, account_id)
+        if viewer is None:
+            continue
+        others = [acc for i in sorted(participants - {account_id}) if (acc := session.get(Account, i)) is not None]
+        last_status = serialize_status(session, status, config, viewer, filter_context="notifications")
+        payload = serialize_conversation(
+            session, conversation_id, others, last_status, account_id != status.account_id, config
+        )
         publish(app, "conversation", payload, {direct_channel(account_id)})
 
 

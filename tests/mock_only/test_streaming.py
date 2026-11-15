@@ -109,6 +109,44 @@ def test_direct_conversation_stream(mastodon_mock_server: MockServer) -> None:
         assert "secret" in conv["last_status"]["content"]
 
 
+def test_direct_stream_lists_the_other_participants_for_each_recipient(mastodon_mock_server: MockServer) -> None:
+    """Each participant's event names everyone but themselves, as the REST list does.
+
+    The author's own stream used to describe a conversation with the author, and
+    group recipients saw only the author, so a client grouping chats by
+    participants built a chat with itself and split group chats in two.
+    """
+    alice = mastodon_mock_server.client("alice")
+    bob = mastodon_mock_server.client("bob")
+    carol = mastodon_mock_server.client("carol")
+    alice_acct, bob_acct, carol_acct = alice.me().acct, bob.me().acct, carol.me().acct
+    with (
+        mastodon_mock_server.stream("direct", username="alice") as alice_events,
+        mastodon_mock_server.stream("direct", username="bob") as bob_events,
+    ):
+        alice.status_post(f"@{bob_acct} @{carol_acct} plans", visibility="direct")
+        mine = alice_events.next("conversation", timeout=5)
+        theirs = bob_events.next("conversation", timeout=5)
+
+    assert sorted(a["acct"] for a in mine["accounts"]) == sorted([bob_acct, carol_acct])
+    assert mine["unread"] is False
+    assert sorted(a["acct"] for a in theirs["accounts"]) == sorted([alice_acct, carol_acct])
+    assert theirs["unread"] is True
+    # The streamed row is the one the REST list shows that participant.
+    listed = bob.conversations()[0]
+    assert str(listed["id"]) == str(theirs["id"])
+    assert sorted(a["acct"] for a in listed["accounts"]) == sorted(a["acct"] for a in theirs["accounts"])
+
+
+def test_own_latest_message_is_not_unread(mastodon_mock_server: MockServer) -> None:
+    """The sender's copy of a conversation is read; the recipient's is not."""
+    alice = mastodon_mock_server.client("alice")
+    bob = mastodon_mock_server.client("bob")
+    alice.status_post(f"@{bob.me().acct} hello", visibility="direct")
+    assert alice.conversations()[0]["unread"] is False
+    assert bob.conversations()[0]["unread"] is True
+
+
 def _ws_base(server: MockServer) -> str:
     return server.base_url.replace("https://", "wss://").replace("http://", "ws://")
 

@@ -11,7 +11,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import URL, create_engine, inspect
 
 from mastodon_mock.config import DatabaseConfig
-from mastodon_mock.db import models  # noqa: F401 (register the full ORM metadata)
+from mastodon_mock.db import models  # noqa: F401  # pylint: disable=unused-import  # registers the full ORM metadata
 from mastodon_mock.db.base import Base
 
 __all__ = ["upgrade_database"]

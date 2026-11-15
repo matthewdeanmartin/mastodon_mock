@@ -93,7 +93,9 @@ def conversations(
         other_ids = [i for i in key if i != account.id]
         accounts = [acc for i in other_ids if (acc := db.get(Account, i)) is not None]
         last = serialize_status(db, last_status, config, account, filter_context="notifications")
-        out.append(serialize_conversation(db, conv_id, accounts, last, conv_id not in read_ids, config))
+        # Your own message is never unread to you, as on Mastodon.
+        unread = conv_id not in read_ids and last_status.account_id != account.id
+        out.append(serialize_conversation(db, conv_id, accounts, last, unread, config))
 
     page = Page(
         items=[s for _, s in page_items],
