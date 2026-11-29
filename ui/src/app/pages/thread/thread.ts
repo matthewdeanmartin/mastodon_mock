@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Api } from '../../api';
 import { Status } from '../../models';
@@ -8,6 +8,7 @@ import { StatusCard } from '../../status-card/status-card';
 @Component({
   selector: 'app-thread',
   imports: [StatusCard, Compose],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './thread.html',
 })
 export class Thread implements OnInit {

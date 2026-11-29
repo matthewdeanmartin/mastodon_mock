@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminApi } from '../admin-api';
 import { Status, TrendingTag } from '../../models';
@@ -9,6 +9,7 @@ import { StatusCard } from '../../status-card/status-card';
   selector: 'app-admin-trends',
   imports: [RouterLink, StatusCard],
   templateUrl: './admin-trends.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-trends.css',
 })
 export class AdminTrends implements OnInit {
@@ -50,10 +51,14 @@ export class AdminTrends implements OnInit {
   }
 
   approveStatus(status: Status): void {
-    this.api.approveTrendingStatus(status.id).subscribe(() => this.mark('status-' + status.id, 'approved'));
+    this.api
+      .approveTrendingStatus(status.id)
+      .subscribe(() => this.mark('status-' + status.id, 'approved'));
   }
 
   rejectStatus(status: Status): void {
-    this.api.rejectTrendingStatus(status.id).subscribe(() => this.mark('status-' + status.id, 'rejected'));
+    this.api
+      .rejectTrendingStatus(status.id)
+      .subscribe(() => this.mark('status-' + status.id, 'rejected'));
   }
 }

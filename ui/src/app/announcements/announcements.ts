@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Api } from '../api';
 import { Announcement } from '../models';
 
@@ -10,6 +10,7 @@ const QUICK_REACTIONS = ['👍', '🎉', '❤️', '🚀'];
   selector: 'app-announcements',
   imports: [],
   templateUrl: './announcements.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './announcements.css',
 })
 export class Announcements implements OnInit {

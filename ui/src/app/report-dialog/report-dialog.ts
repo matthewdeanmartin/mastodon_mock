@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../api';
 
@@ -8,6 +8,7 @@ const CATEGORIES = ['spam', 'violation', 'other'] as const;
   selector: 'app-report-dialog',
   imports: [FormsModule],
   templateUrl: './report-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './report-dialog.css',
 })
 export class ReportDialog {

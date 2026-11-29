@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { Api } from '../../api';
@@ -9,6 +16,7 @@ import { Streaming } from '../../streaming';
   selector: 'app-notifications',
   imports: [RouterLink],
   templateUrl: './notifications.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './notifications.css',
 })
 export class Notifications implements OnInit, OnDestroy {

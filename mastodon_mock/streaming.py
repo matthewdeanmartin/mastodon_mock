@@ -142,6 +142,11 @@ def user_channel(account_id: int) -> str:
     return f"user:{account_id}"
 
 
+def notification_channel(account_id: int) -> str:
+    """The account's notification-only channel key."""
+    return f"user:notification:{account_id}"
+
+
 def list_channel(list_id: int) -> str:
     """The per-list channel key."""
     return f"list:{list_id}"

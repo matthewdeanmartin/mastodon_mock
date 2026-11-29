@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Api } from '../../api';
 import { CustomEmoji, InstanceRule, TermsOfService } from '../../models';
 
@@ -7,6 +7,7 @@ import { CustomEmoji, InstanceRule, TermsOfService } from '../../models';
   selector: 'app-about',
   imports: [],
   templateUrl: './about.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './about.css',
 })
 export class About implements OnInit {

@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- OAuth signup and server-side home feed filters for Mastodon 5.0 clients.
+
+### Changed
+- The default server now emulates Mastodon 5.0.0 (API level 12). The previous 4.7 line remains selectable.
+
+### Fixed
+- Streamed direct-message `conversation` events now match the conversations list for each participant: `accounts` lists everyone except that participant (the sender no longer appears in a conversation with themselves, and group recipients see every member), the status is shown from that participant's view, and the sender's copy is not unread.
+- A conversation whose latest message is your own is no longer listed as unread to you.
+- Edited posts now emit the Mastodon streaming event `status.update`.
+
 ## [0.7.0] - 2026-11-11
 ### Added
 - Collections now support saving, editing, account membership, and notifications.
@@ -12,8 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Profile image descriptions are saved and returned by the API.
 - Excluding direct messages no longer hides private posts that mention you.
 - Corrected deleted-account visibility, invalid remote handles, and notification counts and IDs.
-- Streamed direct-message `conversation` events now match the conversations list for each participant: `accounts` lists everyone except that participant (the sender no longer appears in a conversation with themselves, and group recipients see every member), the status is shown from that participant's view, and the sender's copy is not unread.
-- A conversation whose latest message is your own is no longer listed as unread to you.
 
 ### Changed
 - Updated Mastodon compatibility to 4.7.5 and 4.6.11.

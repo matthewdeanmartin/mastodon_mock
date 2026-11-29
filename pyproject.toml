@@ -345,7 +345,7 @@ root_packages = ["mastodon_mock"]
 # mastodon_mock server configuration defaults.
 # See docs/overview/how-it-works.md for the full schema and .mastodon_mock.toml override rules.
 [tool.mastodon_mock]
-mocked_version = "4.7.5"
+mocked_version = "5.0.0"
 domain = "mock.local"
 title = "Mastodon Mock"
 

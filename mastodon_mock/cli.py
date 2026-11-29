@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     cmp.add_argument(
         "--truth",
-        default="mastodon_openapi/dist/schema.json",
+        default="mastodon_openapi/preview/schema.json",
         help="Path to the ground-truth Mastodon OpenAPI schema",
     )
     cmp.add_argument(

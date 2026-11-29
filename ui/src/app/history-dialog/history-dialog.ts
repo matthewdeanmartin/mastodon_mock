@@ -1,4 +1,12 @@
-import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { Api } from '../api';
 import { StatusEdit } from '../models';
 
@@ -7,6 +15,7 @@ import { StatusEdit } from '../models';
   selector: 'app-history-dialog',
   imports: [],
   templateUrl: './history-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './history-dialog.css',
 })
 export class HistoryDialog implements OnInit {

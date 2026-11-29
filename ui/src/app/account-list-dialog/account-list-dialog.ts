@@ -1,4 +1,12 @@
-import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Api } from '../api';
@@ -17,6 +25,7 @@ const TITLES: Record<AccountListMode, string> = {
   selector: 'app-account-list-dialog',
   imports: [RouterLink],
   templateUrl: './account-list-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './account-list-dialog.css',
 })
 export class AccountListDialog implements OnInit {

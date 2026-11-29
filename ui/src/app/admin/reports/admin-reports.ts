@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminApi } from '../admin-api';
 import { AdminReport } from '../../models';
@@ -7,6 +7,7 @@ import { AdminReport } from '../../models';
   selector: 'app-admin-reports',
   imports: [RouterLink],
   templateUrl: './admin-reports.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-reports.css',
 })
 export class AdminReports implements OnInit {

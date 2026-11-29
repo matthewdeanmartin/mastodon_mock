@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { AdminApi } from '../admin-api';
 import { AdminMeasure } from '../../models';
 
@@ -15,6 +15,7 @@ const MEASURE_KEYS = [
   selector: 'app-admin-metrics',
   imports: [],
   templateUrl: './admin-metrics.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-lists.css',
 })
 export class AdminMetrics implements OnInit {

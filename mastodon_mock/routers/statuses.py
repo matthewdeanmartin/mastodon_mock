@@ -10,7 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from mastodon_mock.content_format import render_status_html
 from mastodon_mock.db.models import (
@@ -402,7 +402,7 @@ async def update_status(
     status.edited_at = utcnow()
 
     db.commit()
-    emit_status_event(request.app, db, status, config, name="status_update")
+    emit_status_event(request.app, db, status, config, name="status.update")
     return serialize_status(db, status, config, account)
 
 
@@ -529,6 +529,10 @@ def pin(status_id: str, db: DbSession, config: Config, account: RequiredAccount)
     status = _get_status_or_404(db, status_id)
     exists = db.scalar(select(Pin).where(Pin.account_id == account.id, Pin.status_id == status.id))
     if exists is None:
+        if status.account_id != account.id:
+            raise HTTPException(422, "You can only pin your own statuses")
+        if (db.scalar(select(func.count()).select_from(Pin).where(Pin.account_id == account.id)) or 0) >= 5:
+            raise HTTPException(422, "You cannot pin more than five statuses")
         db.add(Pin(account_id=account.id, status_id=status.id, created_at=utcnow()))
     db.commit()
     return serialize_status(db, status, config, account)

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminApi } from '../admin-api';
 import { AdminAccount } from '../../models';
@@ -9,6 +9,7 @@ const STATUSES = ['active', 'pending', 'silenced', 'suspended', 'disabled'] as c
   selector: 'app-admin-accounts',
   imports: [RouterLink],
   templateUrl: './admin-accounts.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-accounts.css',
 })
 export class AdminAccounts implements OnInit {

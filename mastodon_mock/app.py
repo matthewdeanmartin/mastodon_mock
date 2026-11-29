@@ -133,6 +133,7 @@ def create_app(config: MastodonMockConfig | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     install_error_handlers(app)
+    app.state.signup_codes = {}
     app.state.config = config
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)

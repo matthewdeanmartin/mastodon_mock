@@ -8,17 +8,24 @@ from fastapi import APIRouter, Request
 from sqlalchemy import select
 
 from mastodon_mock.db.models import Marker, utcnow
-from mastodon_mock.deps import DbSession, RequiredAccount
+from mastodon_mock.deps import Config, DbSession, RequiredAccount
 from mastodon_mock.routers.helpers import array_query
 from mastodon_mock.serializers.misc import serialize_marker, serialize_preferences
+
+from mastodon_mock.services import home_display_preferences
+from mastodon_mock.versioning import api_version_for
 
 router = APIRouter(tags=["preferences"])
 
 
 @router.get("/api/v1/preferences")
-def preferences(account: RequiredAccount) -> dict[str, Any]:
+def preferences(account: RequiredAccount, db: DbSession, config: Config) -> dict[str, Any]:
     """Return the authed user's preferences."""
-    return serialize_preferences(account)
+    data = serialize_preferences(account)
+    if api_version_for(config.mocked_version) >= 12:
+        posts, boosts = home_display_preferences(db, account.id)
+        data.update({"displaying:own:posts": posts, "displaying:own:boosts": boosts})
+    return data
 
 
 @router.get("/api/v1/markers")

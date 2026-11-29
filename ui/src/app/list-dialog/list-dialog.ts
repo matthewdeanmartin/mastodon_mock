@@ -1,4 +1,12 @@
-import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -14,6 +22,7 @@ interface ListRow {
   selector: 'app-list-dialog',
   imports: [FormsModule],
   templateUrl: './list-dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './list-dialog.css',
 })
 export class ListDialog implements OnInit {
@@ -42,9 +51,14 @@ export class ListDialog implements OnInit {
       // For each list, check whether this account is already a member.
       forkJoin(
         lists.map((list) =>
-          this.api.listAccounts(list.id).pipe(
-            map((accounts) => ({ list, member: accounts.some((a) => a.id === this.accountId()) })),
-          ),
+          this.api
+            .listAccounts(list.id)
+            .pipe(
+              map((accounts) => ({
+                list,
+                member: accounts.some((a) => a.id === this.accountId()),
+              })),
+            ),
         ),
       ).subscribe((rows) => {
         this.rows.set(rows);

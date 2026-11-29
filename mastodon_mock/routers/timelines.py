@@ -5,13 +5,15 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, or_, select
 
 from mastodon_mock.db.models import Account, Relationship, Status, StatusMention, StatusTag, UserList, UserListAccount
 from mastodon_mock.deps import Config, CurrentAccount, DbSession, RequiredAccount
 from mastodon_mock.pagination import paginate, parse_db_id
 from mastodon_mock.routers.helpers import PageQuery, set_link_header
 from mastodon_mock.serializers.statuses import serialize_status_list
+from mastodon_mock.services import home_display_preferences
+from mastodon_mock.versioning import api_version_for
 
 router = APIRouter(tags=["timelines"])
 
@@ -26,6 +28,10 @@ def timeline_home(
     config: Config,
     account: RequiredAccount,
     params: PageQuery,
+    exclude_direct: bool = False,
+    exclude_reblogs: bool = False,
+    exclude_quotes: bool = False,
+    exclude_replies: bool = False,
 ) -> list[dict[str, Any]]:
     """Statuses from followed accounts + own statuses, newest first."""
     follows = db.scalars(
@@ -37,10 +43,26 @@ def timeline_home(
     followed_ids = [relationship.target_account_id for relationship in follows]
     hidden_reblog_ids = [relationship.target_account_id for relationship in follows if not relationship.showing_reblogs]
     author_ids = [*followed_ids, account.id]
-    query = select(Status).where(
-        Status.account_id.in_(author_ids),
-        Status.visibility != "direct",
-    )
+    visible: ColumnElement[bool] = Status.account_id.in_(author_ids) & (Status.visibility != "direct")
+    is_v5 = api_version_for(config.mocked_version) >= 12
+    if is_v5 and not exclude_direct:
+        mentions = select(StatusMention.status_id).where(StatusMention.account_id == account.id)
+        visible = or_(
+            visible, (Status.visibility == "direct") & or_(Status.account_id == account.id, Status.id.in_(mentions))
+        )
+    query = select(Status).where(visible)
+    if is_v5:
+        posts, boosts = home_display_preferences(db, account.id)
+        if not posts:
+            query = query.where(or_(Status.account_id != account.id, Status.reblog_of_id.is_not(None)))
+        if not boosts:
+            query = query.where(or_(Status.account_id != account.id, Status.reblog_of_id.is_(None)))
+    if exclude_reblogs:
+        query = query.where(Status.reblog_of_id.is_(None))
+    if exclude_quotes:
+        query = query.where(Status.quoted_status_id.is_(None))
+    if exclude_replies:
+        query = query.where(Status.in_reply_to_id.is_(None))
     if hidden_reblog_ids:
         query = query.where(or_(Status.reblog_of_id.is_(None), Status.account_id.not_in(hidden_reblog_ids)))
     page = paginate(
@@ -110,6 +132,10 @@ def timeline_list(
     config: Config,
     account: RequiredAccount,
     params: PageQuery,
+    exclude_direct: bool = False,
+    exclude_reblogs: bool = False,
+    exclude_quotes: bool = False,
+    exclude_replies: bool = False,
 ) -> list[dict[str, Any]]:
     """Statuses from accounts in the given list."""
     pid = parse_db_id(list_id)

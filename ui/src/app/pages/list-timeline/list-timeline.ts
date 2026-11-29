@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Api } from '../../api';
 import { Status } from '../../models';
@@ -7,6 +7,7 @@ import { StatusCard } from '../../status-card/status-card';
 @Component({
   selector: 'app-list-timeline',
   imports: [StatusCard],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './list-timeline.html',
 })
 export class ListTimeline implements OnInit {

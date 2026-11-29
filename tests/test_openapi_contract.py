@@ -20,11 +20,10 @@ from tests.openapi import allowlist
 TRUTH_PATH = Path(__file__).resolve().parent.parent / "mastodon_openapi" / "dist" / "schema.json"
 
 
-@pytest.fixture(scope="module")
-def truth_spec() -> dict:
-    if not TRUTH_PATH.exists():
-        pytest.skip(f"upstream schema not vendored at {TRUTH_PATH}")
-    return oc.load_spec(TRUTH_PATH)
+@pytest.fixture(scope="module", params=["dist", "preview"])
+def truth_spec(request: pytest.FixtureRequest) -> dict:
+    """Exercise the 4.x and 5.0 contracts independently."""
+    return oc.load_spec(TRUTH_PATH.parents[1] / request.param / "schema.json")
 
 
 @pytest.fixture(scope="module")

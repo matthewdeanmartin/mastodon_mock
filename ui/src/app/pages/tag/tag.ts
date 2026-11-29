@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Api } from '../../api';
 import { Status, Tag as TagEntity } from '../../models';
@@ -8,6 +8,7 @@ import { StatusCard } from '../../status-card/status-card';
   selector: 'app-tag',
   imports: [StatusCard],
   templateUrl: './tag.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './tag.css',
 })
 export class Tag implements OnInit {

@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../api';
 import { ComposeOptions, MediaAttachment, Status } from '../models';
@@ -25,6 +34,7 @@ interface PendingMedia {
   selector: 'app-compose',
   imports: [FormsModule],
   templateUrl: './compose.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compose.css',
 })
 export class Compose {
@@ -109,9 +119,7 @@ export class Compose {
   }
 
   setMediaDescription(index: number, description: string): void {
-    this.media.update((list) =>
-      list.map((m, i) => (i === index ? { ...m, description } : m)),
-    );
+    this.media.update((list) => list.map((m, i) => (i === index ? { ...m, description } : m)));
   }
 
   removeMedia(index: number): void {
@@ -163,7 +171,9 @@ export class Compose {
       options.mediaIds = this.media().map((m) => m.media.id);
     }
     if (this.pollOpen()) {
-      const pollOpts = this.pollOptions().map((o) => o.trim()).filter(Boolean);
+      const pollOpts = this.pollOptions()
+        .map((o) => o.trim())
+        .filter(Boolean);
       if (pollOpts.length >= 2) {
         options.poll = {
           options: pollOpts,

@@ -26,28 +26,36 @@ from mastodon_mock.db.models import (
     StatusTag,
     UserListAccount,
 )
+from mastodon_mock.services import home_display_preferences
 from mastodon_mock.streaming import (
     direct_channel,
     get_bus,
     hashtag_channel,
     list_channel,
     publish,
+    notification_channel,
     user_channel,
 )
 
-_PUBLIC_VISIBILITIES = {"public", "unlisted"}
+from mastodon_mock.versioning import api_version_for
+
 # Visibilities that reach a follower's home timeline.
 _HOME_VISIBILITIES = {"public", "unlisted", "private"}
 
 
-def _status_channels(session: Session, status: Status) -> set[str]:
-    """Channel keys an ``update``/``status_update``/``delete`` for ``status`` reaches."""
+def _status_channels(session: Session, status: Status, config: MastodonMockConfig) -> set[str]:
+    """Channel keys an ``update``/``status.update``/``delete`` for ``status`` reaches."""
     channels: set[str] = set()
     author = session.get(Account, status.account_id)
     visibility = status.visibility or "public"
 
-    # Author always sees their own post on their user stream.
-    channels.add(user_channel(status.account_id))
+    posts, boosts = (
+        home_display_preferences(session, status.account_id)
+        if api_version_for(config.mocked_version) >= 12
+        else (True, True)
+    )
+    if posts if status.reblog_of_id is None else boosts:
+        channels.add(user_channel(status.account_id))
 
     if visibility in _HOME_VISIBILITIES:
         followers = session.scalars(
@@ -61,7 +69,7 @@ def _status_channels(session: Session, status: Status) -> set[str]:
             for list_id in _lists_containing(session, owner_id=follower_id, member_id=status.account_id):
                 channels.add(list_channel(list_id))
 
-    if visibility in _PUBLIC_VISIBILITIES:
+    if visibility == "public":
         channels.add("public")
         channels.add("public:remote" if author and author.domain else "public:local")
         for name in _tag_names(session, status.id):
@@ -110,7 +118,7 @@ def emit_status_event(
     *,
     name: str,
 ) -> None:
-    """Publish a status ``update`` or ``status_update`` to its channels.
+    """Publish a status ``update`` or ``status.update`` to its channels.
 
     ``direct`` statuses are delivered as ``conversation`` events on the ``direct``
     channel instead (matching ``stream_direct``).
@@ -125,7 +133,7 @@ def emit_status_event(
     from mastodon_mock.serializers.statuses import serialize_status
 
     payload = serialize_status(session, status, config, None)
-    publish(app, name, payload, _status_channels(session, status))
+    publish(app, name, payload, _status_channels(session, status, app.state.config))
 
 
 def emit_status_delete(app: FastAPI, session: Session, status: Status) -> None:
@@ -134,7 +142,7 @@ def emit_status_delete(app: FastAPI, session: Session, status: Status) -> None:
         return
     from mastodon_mock.serializers.common import sid
 
-    publish(app, "delete", sid(status.id), _status_channels(session, status))
+    publish(app, "delete", sid(status.id), _status_channels(session, status, app.state.config))
 
 
 def _emit_conversation(app: FastAPI, session: Session, status: Status, config: MastodonMockConfig) -> None:
@@ -177,7 +185,12 @@ def emit_notification(
 
     recipient = session.get(Account, notification.account_id)
     payload = serialize_notification(session, notification, config, recipient)
-    publish(app, "notification", payload, {user_channel(notification.account_id)})
+    publish(
+        app,
+        "notification",
+        payload,
+        {user_channel(notification.account_id), notification_channel(notification.account_id)},
+    )
 
 
 def flush_stream_notifications(app: FastAPI, session: Session, config: MastodonMockConfig) -> None:

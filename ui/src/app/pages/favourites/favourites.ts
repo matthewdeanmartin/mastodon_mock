@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Api } from '../../api';
 import { Status } from '../../models';
 import { StatusCard } from '../../status-card/status-card';
@@ -6,6 +6,7 @@ import { StatusCard } from '../../status-card/status-card';
 @Component({
   selector: 'app-favourites',
   imports: [StatusCard],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './favourites.html',
 })
 export class Favourites implements OnInit {

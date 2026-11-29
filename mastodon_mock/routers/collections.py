@@ -14,6 +14,11 @@ from mastodon_mock.pagination import clamp_limit, clamp_offset, parse_db_id
 from mastodon_mock.routers.helpers import read_body, truthy
 from mastodon_mock.serializers.accounts import serialize_account
 from mastodon_mock.serializers.collections import blocked, serialize_collection, serialize_item, visible_items
+from mastodon_mock.serializers.instance import (
+    MAX_COLLECTION_DESCRIPTION_LENGTH,
+    MAX_COLLECTION_ITEMS,
+    MAX_COLLECTION_NAME_LENGTH,
+)
 from mastodon_mock.services import add_notification
 from mastodon_mock.streaming_events import flush_stream_notifications
 
@@ -52,10 +57,10 @@ def update_values(row: Collection, body: dict[str, Any]) -> None:
         if name in body:
             value = body[name]
             setattr(row, name, str(value) if value is not None else None)
-    if not row.name or not row.name.strip() or len(row.name) > 40:
-        raise HTTPException(422, "Name must contain between 1 and 40 characters")
-    if row.description and len(row.description) > 100:
-        raise HTTPException(422, "Description is too long (maximum is 100 characters)")
+    if not row.name or not row.name.strip() or len(row.name) > MAX_COLLECTION_NAME_LENGTH:
+        raise HTTPException(422, f"Name must contain between 1 and {MAX_COLLECTION_NAME_LENGTH} characters")
+    if row.description and len(row.description) > MAX_COLLECTION_DESCRIPTION_LENGTH:
+        raise HTTPException(422, f"Description is too long (maximum is {MAX_COLLECTION_DESCRIPTION_LENGTH} characters)")
     for name in ("sensitive", "discoverable"):
         if name in body:
             setattr(row, name, truthy(body[name]))
@@ -97,8 +102,8 @@ def add_item(db: DbSession, row: Collection, target: Account, owner: Account) ->
         is not None
     ):
         raise HTTPException(422, "Account has already been added to this collection")
-    if len(existing) >= 25:
-        raise HTTPException(422, "A collection cannot contain more than 25 accounts")
+    if len(existing) >= MAX_COLLECTION_ITEMS:
+        raise HTTPException(422, f"A collection cannot contain more than {MAX_COLLECTION_ITEMS} accounts")
     item = CollectionItem(collection_id=row.id, account_id=target.id, state="pending" if target.domain else "accepted")
     db.add(item)
     try:
@@ -144,6 +149,8 @@ def get_collection(collection_id: str, db: DbSession, config: Config, viewer: Cu
     """Return a collection with its owner and visible member account entities."""
     row = get_collection_row(db, collection_id)
     owner = get_account_row(db, str(row.account_id))
+    if owner.suspended:
+        raise HTTPException(403, "Record not found")
     if viewer and blocked(db, owner.id, viewer.id):
         raise HTTPException(403, "This action is not allowed")
     accounts = [owner] + [get_account_row(db, str(item.account_id)) for item in visible_items(db, row, viewer)]
@@ -255,11 +262,15 @@ def list_collections(
 ) -> dict[str, Any]:
     """List collections with offset pagination and viewer-relative visibility."""
     target = get_account_row(db, account_id)
+    if target.suspended:
+        raise HTTPException(404, "Record not found")
     if membership and (viewer is None or viewer.id != target.id):
         raise HTTPException(403, "This action is not allowed")
     if viewer and blocked(db, target.id, viewer.id):
         return {"collections": []}
-    query = select(Collection)
+    query = select(Collection).join(Account, Collection.account_id == Account.id).where(
+        Account.suspended.is_(False), Account.requested_deletion_at.is_(None)
+    )
     if membership:
         query = query.where(
             Collection.id.in_(

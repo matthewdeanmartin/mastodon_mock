@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Mastodon API",
-    "version": "4.7.0",
-    "description": "Unofficial documentation for the Mastodon API. Generated with [mastodon-openapi](https://github.com/abraham/mastodon-openapi) from [431e64f](https://github.com/mastodon/documentation/commit/431e64f8a31b4e25d602d6ce6e2b56e9fdf3b7b9). Targets [supported](https://github.com/mastodon/mastodon/security/policy#supported-versions) Mastodon versions.",
+    "version": "5.0.0",
+    "description": "Unofficial documentation for the Mastodon API. Generated with [mastodon-openapi](https://github.com/abraham/mastodon-openapi) from [55c6231](https://github.com/mastodon/documentation/commit/55c62319e6b9ca2b116385b18568411422c45e26). Targets [supported](https://github.com/mastodon/mastodon/security/policy#supported-versions) Mastodon versions.",
     "contact": {
       "name": "Abraham Williams",
       "email": "hi@abrah.am"
@@ -22258,6 +22258,102 @@
           "url": "https://docs.joinmastodon.org/methods/push/#create",
           "description": "Official Mastodon API documentation"
         },
+        "callbacks": {
+          "onNotification": {
+            "{$request.body#/subscription/endpoint}": {
+              "post": {
+                "summary": "Receive a Web Push notification",
+                "description": "Sent by Mastodon when a subscribed notification occurs. On the wire the request carries a VAPID `Authorization` header and an RFC 8291 encrypted body (`Content-Type: application/octet-stream`), which decrypts to the documented JSON payload.",
+                "parameters": [
+                  {
+                    "name": "Content-Encoding",
+                    "in": "header",
+                    "required": true,
+                    "description": "Content encryption scheme (`aes128gcm` for standardized RFC 8291 when `subscription[standard]` is true, or `aesgcm` for legacy draft-04).",
+                    "schema": {
+                      "type": "string",
+                      "enum": [
+                        "aes128gcm",
+                        "aesgcm"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "Ttl",
+                    "in": "header",
+                    "required": true,
+                    "description": "Time-to-live in seconds for the push message (Mastodon sends `172800`, i.e. 48 hours).",
+                    "schema": {
+                      "type": "integer"
+                    }
+                  },
+                  {
+                    "name": "Unsubscribe-URL",
+                    "in": "header",
+                    "required": true,
+                    "description": "Tokenized URL that can be used to unsubscribe this push subscription.",
+                    "schema": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  {
+                    "name": "Urgency",
+                    "in": "header",
+                    "required": true,
+                    "description": "Push message urgency per RFC 8030 (Mastodon sends `normal`).",
+                    "schema": {
+                      "type": "string",
+                      "enum": [
+                        "very-low",
+                        "low",
+                        "normal",
+                        "high"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "Crypto-Key",
+                    "in": "header",
+                    "required": false,
+                    "description": "DH server public key and VAPID `p256ecdsa` key (`dh=...;p256ecdsa=...`) for legacy `aesgcm` encryption. Omitted when `subscription[standard]` is true.",
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "Encryption",
+                    "in": "header",
+                    "required": false,
+                    "description": "Salt parameter (`salt=...`) for legacy `aesgcm` encryption. Omitted when `subscription[standard]` is true.",
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "requestBody": {
+                  "description": "Decrypted JSON Web Push notification payload (encrypted on the wire per RFC 8291).",
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/WebPushNotification"
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "201": {
+                    "description": "Push message accepted by the push service."
+                  },
+                  "410": {
+                    "description": "Subscription expired or invalid. Mastodon removes the subscription on any 4xx response other than 408 or 429."
+                  }
+                }
+              }
+            }
+          }
+        },
         "security": [
           {
             "OAuth2": [
@@ -28276,7 +28372,11 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamConversationEvent"
+                }
+              }
             }
           },
           "401": {
@@ -28394,7 +28494,29 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StreamUpdateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamDeleteEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "event",
+                    "mapping": {
+                      "update": "#/components/schemas/StreamUpdateEvent",
+                      "delete": "#/components/schemas/StreamDeleteEvent",
+                      "status.update": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  }
+                }
+              }
             }
           },
           "401": {
@@ -28524,7 +28646,29 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StreamUpdateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamDeleteEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "event",
+                    "mapping": {
+                      "update": "#/components/schemas/StreamUpdateEvent",
+                      "delete": "#/components/schemas/StreamDeleteEvent",
+                      "status.update": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  }
+                }
+              }
             }
           },
           "401": {
@@ -28762,7 +28906,29 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StreamUpdateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamDeleteEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "event",
+                    "mapping": {
+                      "update": "#/components/schemas/StreamUpdateEvent",
+                      "delete": "#/components/schemas/StreamDeleteEvent",
+                      "status.update": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  }
+                }
+              }
             }
           },
           "401": {
@@ -28892,7 +29058,29 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StreamUpdateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamDeleteEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "event",
+                    "mapping": {
+                      "update": "#/components/schemas/StreamUpdateEvent",
+                      "delete": "#/components/schemas/StreamDeleteEvent",
+                      "status.update": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  }
+                }
+              }
             }
           },
           "401": {
@@ -29021,7 +29209,29 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StreamUpdateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamDeleteEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "event",
+                    "mapping": {
+                      "update": "#/components/schemas/StreamUpdateEvent",
+                      "delete": "#/components/schemas/StreamDeleteEvent",
+                      "status.update": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  }
+                }
+              }
             }
           },
           "401": {
@@ -29150,7 +29360,29 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StreamUpdateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamDeleteEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "event",
+                    "mapping": {
+                      "update": "#/components/schemas/StreamUpdateEvent",
+                      "delete": "#/components/schemas/StreamDeleteEvent",
+                      "status.update": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  }
+                }
+              }
             }
           },
           "401": {
@@ -29279,7 +29511,49 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/StreamUpdateEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamDeleteEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamNotificationEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamFiltersChangedEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamAnnouncementEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamAnnouncementReactionEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamAnnouncementDeleteEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "event",
+                    "mapping": {
+                      "update": "#/components/schemas/StreamUpdateEvent",
+                      "delete": "#/components/schemas/StreamDeleteEvent",
+                      "notification": "#/components/schemas/StreamNotificationEvent",
+                      "filters_changed": "#/components/schemas/StreamFiltersChangedEvent",
+                      "announcement": "#/components/schemas/StreamAnnouncementEvent",
+                      "announcement.reaction": "#/components/schemas/StreamAnnouncementReactionEvent",
+                      "announcement.delete": "#/components/schemas/StreamAnnouncementDeleteEvent",
+                      "status.update": "#/components/schemas/StreamStatusUpdateEvent"
+                    }
+                  }
+                }
+              }
             }
           },
           "401": {
@@ -29398,7 +29672,11 @@
               }
             },
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamNotificationEvent"
+                }
+              }
             }
           },
           "401": {
@@ -36211,6 +36489,36 @@
                   }
                 }
               },
+              "collections": {
+                "description": "Limits related to collections.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "max_items": {
+                    "description": "The maximum number of items in a single collection.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "max_name_length": {
+                    "description": "The maximum length allowed for the name of a collection.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "max_description_length": {
+                    "description": "The maximum length allowed for the description of a collection.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
               "limited_federation": {
                 "description": "Whether federation is limited to explicitly allowed domains.",
                 "type": [
@@ -36719,7 +37027,12 @@
                 "remote": "public"
               }
             },
-            "limited_federation": false
+            "limited_federation": false,
+            "collections": {
+              "max_items": 25,
+              "max_name_length": 40,
+              "max_description_length": 100
+            }
           },
           "registrations": {
             "enabled": true,
@@ -41292,6 +41605,50 @@
           "merged"
         ]
       },
+      "WebPushNotification": {
+        "type": "object",
+        "description": "Decrypted JSON payload delivered to a Web Push subscription endpoint (serialized by `Web::NotificationSerializer` and encrypted on the wire per RFC 8291).",
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "OAuth access token associated with the push subscription."
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain-text body of the notification, truncated to 140 characters."
+          },
+          "icon": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL to the static avatar of the account that triggered the notification."
+          },
+          "notification_id": {
+            "type": "integer",
+            "description": "Database ID of the notification."
+          },
+          "notification_type": {
+            "$ref": "#/components/schemas/NotificationTypeEnum",
+            "description": "The type of event that resulted in the notification."
+          },
+          "preferred_locale": {
+            "type": "string",
+            "description": "The user's preferred locale."
+          },
+          "title": {
+            "type": "string",
+            "description": "Localized title of the notification."
+          }
+        },
+        "required": [
+          "access_token",
+          "body",
+          "icon",
+          "notification_id",
+          "notification_type",
+          "preferred_locale",
+          "title"
+        ]
+      },
       "BaseStatus": {
         "type": "object",
         "description": "Common fields for all status creation requests",
@@ -41423,6 +41780,180 @@
               }
             }
           }
+        ]
+      },
+      "StreamUpdateEvent": {
+        "type": "object",
+        "description": "A new Status has appeared. Payload contains a [Status](https://docs.joinmastodon.org/entities/Status/) cast to a string. Available since v1.0.0",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "event": {
+            "type": "string",
+            "const": "update"
+          }
+        },
+        "required": [
+          "data",
+          "event"
+        ]
+      },
+      "StreamDeleteEvent": {
+        "type": "object",
+        "description": "A status has been deleted. Payload contains the String ID of the deleted Status. Available since v1.0.0",
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string",
+            "const": "delete"
+          }
+        },
+        "required": [
+          "data",
+          "event"
+        ]
+      },
+      "StreamNotificationEvent": {
+        "type": "object",
+        "description": "A new notification has appeared. Payload contains a [Notification](https://docs.joinmastodon.org/entities/Notification/) cast to a string. Available since v1.4.2",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Notification"
+          },
+          "event": {
+            "type": "string",
+            "const": "notification"
+          }
+        },
+        "required": [
+          "data",
+          "event"
+        ]
+      },
+      "StreamFiltersChangedEvent": {
+        "type": "object",
+        "description": "Keyword filters have been changed. Either does not contain a payload (for WebSocket connections), or contains an undefined payload (for HTTP connections). Available since v2.4.3",
+        "properties": {
+          "event": {
+            "type": "string",
+            "const": "filters_changed"
+          },
+          "data": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event"
+        ]
+      },
+      "StreamAnnouncementEvent": {
+        "type": "object",
+        "description": "An announcement has been published. Payload contains an [Announcement](https://docs.joinmastodon.org/entities/Announcement/) cast to a string. Available since v3.1.0",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Announcement"
+          },
+          "event": {
+            "type": "string",
+            "const": "announcement"
+          }
+        },
+        "required": [
+          "data",
+          "event"
+        ]
+      },
+      "StreamAnnouncementReactionPayload": {
+        "type": "object",
+        "properties": {
+          "announcement_id": {
+            "type": "string",
+            "description": "The ID of the Announcement in the database."
+          },
+          "count": {
+            "type": "integer",
+            "description": "The total number of users who have added this reaction."
+          },
+          "name": {
+            "type": "string",
+            "description": "The emoji used for the reaction. Either a unicode emoji, or a custom emoji shortcode."
+          }
+        },
+        "required": [
+          "announcement_id",
+          "count",
+          "name"
+        ]
+      },
+      "StreamAnnouncementReactionEvent": {
+        "type": "object",
+        "description": "An announcement has received an emoji reaction. Payload contains a Hash (with `name`, `count`, and `announcement_id`) cast to a string. Available since v3.1.0",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StreamAnnouncementReactionPayload"
+          },
+          "event": {
+            "type": "string",
+            "const": "announcement.reaction"
+          }
+        },
+        "required": [
+          "data",
+          "event"
+        ]
+      },
+      "StreamAnnouncementDeleteEvent": {
+        "type": "object",
+        "description": "An announcement has been deleted. Payload contains the String ID of the deleted Announcement. Available since v3.1.0",
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string",
+            "const": "announcement.delete"
+          }
+        },
+        "required": [
+          "data",
+          "event"
+        ]
+      },
+      "StreamStatusUpdateEvent": {
+        "type": "object",
+        "description": "A Status has been edited. Payload contains a [Status](https://docs.joinmastodon.org/entities/Status/) cast to a string. Available since v3.5.0",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "event": {
+            "type": "string",
+            "const": "status.update"
+          }
+        },
+        "required": [
+          "data",
+          "event"
+        ]
+      },
+      "StreamConversationEvent": {
+        "type": "object",
+        "description": "A direct conversation has been updated. Payload contains a [Conversation](https://docs.joinmastodon.org/entities/Conversation/) cast to a string. Available since v2.6.0",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Conversation"
+          },
+          "event": {
+            "type": "string",
+            "const": "conversation"
+          }
+        },
+        "required": [
+          "data",
+          "event"
         ]
       },
       "StatusVisibilityEnum": {

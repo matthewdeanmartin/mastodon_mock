@@ -9,24 +9,49 @@ for GUI clients (Whalebird, Fedistar) that do the full browser-redirect login.
 
 from __future__ import annotations
 
+import base64
+import binascii
+import hashlib
+import re
 import secrets
+import time
+from dataclasses import dataclass
+from html import escape
 from typing import TYPE_CHECKING, Any
+from urllib.parse import unquote_plus, urlencode
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 from mastodon_mock.db.models import Account, OAuthApp, OAuthToken, utcnow
 from mastodon_mock.deps import Config, CurrentToken, DbSession, RequiredAccount
 from mastodon_mock.routers.helpers import read_body
 from mastodon_mock.serializers.accounts import serialize_account
 from mastodon_mock.serializers.common import account_acct, sid
+from mastodon_mock.serializers.instance import VAPID_PUBLIC_KEY
+from mastodon_mock.versioning import api_version_for
 
 if TYPE_CHECKING:
     from mastodon_mock.faults import FaultStore
 
+
 router = APIRouter(tags=["oauth"])
 
 _DEFAULT_SCOPES = ["read", "write", "follow", "push"]
+
+
+@dataclass(frozen=True)
+class SignupGrant:
+    """A short-lived signup code bound to the application that requested it."""
+
+    username: str
+    client_id: str
+    redirect_uri: str
+    scopes: list[str]
+    challenge: str
+    expires: float
 
 
 def _token() -> str:
@@ -55,7 +80,7 @@ def _decode_authorize_code(code: str) -> str | None:
 
 
 @router.post("/api/v1/apps")
-async def create_app(request: Request, db: DbSession) -> dict[str, Any]:
+async def create_app(request: Request, db: DbSession, config: Config) -> dict[str, Any]:
     """Register an OAuth application.
 
     Accepts form or JSON bodies (see ``read_body``) — some clients (e.g. Whalebird)
@@ -84,11 +109,11 @@ async def create_app(request: Request, db: DbSession) -> dict[str, Any]:
         "id": sid(app.id),
         "name": app.name,
         "website": app.website,
-        "redirect_uri": app.redirect_uris[0] if app.redirect_uris else "urn:ietf:wg:oauth:2.0:oob",
+        "redirect_uri": "\n".join(app.redirect_uris),
         "redirect_uris": app.redirect_uris,
         "client_id": app.client_id,
         "client_secret": app.client_secret,
-        "vapid_key": "mock-vapid-key",
+        **({"vapid_key": VAPID_PUBLIC_KEY} if api_version_for(config.mocked_version) < 12 else {}),
         "scopes": app.scopes,
     }
 
@@ -121,20 +146,56 @@ async def oauth_token(request: Request, db: DbSession) -> dict[str, Any]:
         return _token_response(existing)
 
     if grant_type == "authorization_code":
-        username = _decode_authorize_code(str(form.get("code", "")))
+        code = str(form.get("code", ""))
+        username: str | None
+        signup: SignupGrant | None = request.app.state.signup_codes.get(code)
+        if signup is not None:
+            client_id = str(form.get("client_id", ""))
+            secret = str(form.get("client_secret", ""))
+            scheme, _, value = request.headers.get("Authorization", "").partition(" ")
+            if scheme.lower() == "basic":
+                try:
+                    credentials = base64.b64decode(value, validate=True).decode("utf-8")
+                    client_id, _, secret = map(unquote_plus, credentials.partition(":"))
+                except (ValueError, binascii.Error):
+                    raise HTTPException(401, "invalid_client") from None
+            client = _resolve_app(db, client_id)
+            if client is None or not secrets.compare_digest(client.client_secret.encode(), secret.encode()):
+                raise HTTPException(401, "invalid_client")
+            if (
+                signup.expires < time.monotonic()
+                or client_id != signup.client_id
+                or signup.redirect_uri != form.get("redirect_uri")
+            ):
+                raise HTTPException(400, "invalid_grant")
+            if signup.challenge:
+                verifier = str(form.get("code_verifier", ""))
+                digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+                if not secrets.compare_digest(signup.challenge, digest):
+                    raise HTTPException(400, "invalid_grant")
+            del request.app.state.signup_codes[code]
+            username = signup.username
+        else:
+            username = _decode_authorize_code(code)
         account = db.query(Account).filter(Account.username == username, Account.domain.is_(None)).first()
         if username is None or account is None:
             raise HTTPException(status_code=400, detail="invalid_grant")
         from mastodon_mock.moderation import account_is_active
 
-        if not account_is_active(account):
+        if not account_is_active(account) and not (
+            signup
+            and not account.approved
+            and not account.disabled
+            and not account.suspended
+            and account.requested_deletion_at is None
+        ):
             raise HTTPException(status_code=403, detail="Your login is currently disabled")
-        app = _resolve_app(db, form.get("client_id"))
+        app = _resolve_app(db, signup.client_id if signup else form.get("client_id"))
         token = OAuthToken(
             access_token=_token(),
             app_id=app.id if app else None,
             account_id=account.id,
-            scopes=app.scopes if app else list(_DEFAULT_SCOPES),
+            scopes=signup.scopes if signup else (app.scopes if app else list(_DEFAULT_SCOPES)),
             created_at=utcnow(),
         )
         db.add(token)
@@ -153,6 +214,9 @@ def oauth_authorize_picker(
     response_type: str,
     scope: str = "read",
     state: str = "",
+    prompt: str = "",
+    code_challenge: str = "",
+    code_challenge_method: str = "",
 ) -> Response:
     """Render a bare-bones account picker for the authorization-code flow.
 
@@ -161,38 +225,104 @@ def oauth_authorize_picker(
     of guessing an account, this renders a tiny HTML page listing local accounts;
     picking one POSTs back here and issues the redirect with a code.
     """
-    del response_type
     accounts = db.query(Account).filter(Account.domain.is_(None)).order_by(Account.id).all()
 
     options = "\n".join(
-        f'<li><button type="submit" name="username" value="{a.username}">'
-        f"{a.display_name or a.username} (@{a.username})</button></li>"
+        f'<li><button type="submit" name="username" value="{escape(a.username)}">'
+        f"{escape(a.display_name or a.username)} (@{escape(a.username)})</button></li>"
         for a in accounts
     )
+    creating = prompt == "create" and api_version_for(request.app.state.config.mocked_version) >= 12
+    if creating:
+        if response_type != "code":
+            raise HTTPException(400, "unsupported_response_type")
+        validate_signup(request, db, client_id, redirect_uri, scope, code_challenge, code_challenge_method)
+        controls = (
+            '<input type="hidden" name="prompt" value="create">'
+            f'<input type="hidden" name="code_challenge" value="{escape(code_challenge)}">'
+            f'<input type="hidden" name="code_challenge_method" value="{escape(code_challenge_method)}">'
+            '<label>New local username <input name="username" required></label>'
+            '<label>Email <input name="email" type="email" required></label>'
+            '<button type="submit">Create account</button>'
+        )
+    else:
+        controls = f"<ul>{options}</ul>"
     html = f"""<!doctype html>
 <html><head><title>mastodon_mock: choose an account</title></head>
 <body>
 <h1>mastodon_mock</h1>
 <p>Authorize this app as:</p>
 <form method="post" action="/oauth/authorize">
-  <input type="hidden" name="redirect_uri" value="{redirect_uri}">
-  <input type="hidden" name="client_id" value="{client_id}">
-  <input type="hidden" name="scope" value="{scope}">
-  <input type="hidden" name="state" value="{state}">
-  <ul>{options}</ul>
+  <input type="hidden" name="redirect_uri" value="{escape(redirect_uri)}">
+  <input type="hidden" name="client_id" value="{escape(client_id)}">
+  <input type="hidden" name="scope" value="{escape(scope)}">
+  <input type="hidden" name="state" value="{escape(state)}">
+  {controls}
 </form>
 </body></html>"""
     return Response(content=html, media_type="text/html")
 
 
+def validate_signup(
+    request: Request, db: DbSession, client_id: str, redirect_uri: str, scope: str, challenge: str, method: str
+) -> None:
+    """Only accept new accounts for a registered application and callback."""
+    config = request.app.state.config
+    if api_version_for(config.mocked_version) < 12 or not config.registrations_enabled:
+        raise HTTPException(403, "Registrations are closed")
+    app = _resolve_app(db, client_id)
+    if app is None or redirect_uri not in app.redirect_uris:
+        raise HTTPException(400, "Invalid client or redirect URI")
+    if any(item not in app.scopes and item.split(":")[0] not in app.scopes for item in scope.split()):
+        raise HTTPException(400, "invalid_scope")
+    if (challenge or method) and (method != "S256" or not re.fullmatch(r"[A-Za-z0-9_-]{43}", challenge)):
+        raise HTTPException(400, "Invalid PKCE challenge")
+
+
 @router.post("/oauth/authorize")
-async def oauth_authorize_submit(request: Request) -> Response:
+async def oauth_authorize_submit(request: Request, db: DbSession) -> Response:
     """Issue a code for the chosen account and redirect (or display it for ``oob``)."""
     form = await request.form()
     username = str(form.get("username", ""))
     redirect_uri = str(form.get("redirect_uri") or "urn:ietf:wg:oauth:2.0:oob")
-    state = form.get("state")
-    code = _encode_authorize_code(username)
+    state = str(form.get("state", ""))
+    if form.get("prompt") == "create":
+        from mastodon_mock.moderation import signup_block_reason
+
+        client_id = str(form.get("client_id", ""))
+        scope = str(form.get("scope", "read"))
+        challenge = str(form.get("code_challenge", ""))
+        validate_signup(
+            request, db, client_id, redirect_uri, scope, challenge, str(form.get("code_challenge_method", ""))
+        )
+        email = str(form.get("email", "")).strip()
+        if not re.fullmatch(r"[A-Za-z0-9_]{1,30}", username) or "@" not in email:
+            raise HTTPException(422, "A local username and email are required")
+        blocked = signup_block_reason(db, email, request.client.host if request.client else None)
+        if blocked:
+            raise HTTPException(422, blocked)
+        if db.query(Account).filter(func.lower(Account.username) == username.lower(), Account.domain.is_(None)).first():
+            raise HTTPException(422, "Username already taken")
+        db.add(
+            Account(
+                username=username,
+                display_name=username,
+                email=email,
+                approved=not request.app.state.config.registration_approval_required,
+            )
+        )
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(422, "Username already taken") from exc
+        code = secrets.token_urlsafe(32)
+        codes = request.app.state.signup_codes
+        if len(codes) >= 1024:
+            del codes[next(iter(codes))]
+        codes[code] = SignupGrant(username, client_id, redirect_uri, scope.split(), challenge, time.monotonic() + 600)
+    else:
+        code = _encode_authorize_code(username)
 
     if redirect_uri == "urn:ietf:wg:oauth:2.0:oob":
         return Response(
@@ -201,9 +331,10 @@ async def oauth_authorize_submit(request: Request) -> Response:
         )
 
     separator = "&" if "?" in redirect_uri else "?"
-    target = f"{redirect_uri}{separator}code={code}"
+    params = {"code": code}
     if state:
-        target += f"&state={state}"
+        params["state"] = state
+    target = redirect_uri + separator + urlencode(params)
     return RedirectResponse(url=target, status_code=302)
 
 
@@ -232,7 +363,12 @@ def oauth_server_info(request: Request) -> dict[str, Any]:
         "userinfo_endpoint": f"{base}/oauth/userinfo",
         "app_registration_endpoint": f"{base}/api/v1/apps",
         "service_documentation": "https://docs.joinmastodon.org/",
-        "scopes_supported": _DEFAULT_SCOPES,
+        "scopes_supported": [*_DEFAULT_SCOPES, "profile", "read:collections", "write:collections"],
+        **(
+            {"prompt_values_supported": ["login", "create"]}
+            if api_version_for(request.app.state.config.mocked_version) >= 12
+            else {}
+        ),
         "response_types_supported": ["code"],
         "response_modes_supported": ["query", "fragment", "form_post"],
         "grant_types_supported": ["authorization_code", "client_credentials"],
@@ -254,7 +390,7 @@ def oauth_userinfo(account: RequiredAccount, config: Config) -> dict[str, Any]:
 
 
 @router.get("/api/v1/apps/verify_credentials")
-def app_verify_credentials(db: DbSession, token: CurrentToken) -> dict[str, Any]:
+def app_verify_credentials(db: DbSession, token: CurrentToken, config: Config) -> dict[str, Any]:
     """Return info about the app for the bearer token."""
     if token is None or token.app_id is None:
         raise HTTPException(status_code=401, detail="The access token is invalid")
@@ -262,10 +398,13 @@ def app_verify_credentials(db: DbSession, token: CurrentToken) -> dict[str, Any]
     if app is None:
         raise HTTPException(status_code=401, detail="The access token is invalid")
     return {
+        "id": sid(app.id),
+        "redirect_uris": app.redirect_uris,
+        "redirect_uri": "\n".join(app.redirect_uris),
         "name": app.name,
         "website": app.website,
         "scopes": app.scopes,
-        "vapid_key": "mock-vapid-key",
+        **({"vapid_key": VAPID_PUBLIC_KEY} if api_version_for(config.mocked_version) < 12 else {}),
     }
 
 
@@ -394,7 +533,8 @@ def mock_list_dev_users(db: DbSession) -> list[dict[str, Any]]:
     Returns the most-recent token per account so a tester can click to autofill it.
     """
     rows = (
-        db.query(Account, OAuthToken)
+        db
+        .query(Account, OAuthToken)
         .join(OAuthToken, OAuthToken.account_id == Account.id)
         .filter(Account.domain.is_(None))
         .order_by(OAuthToken.created_at.desc())
@@ -406,15 +546,13 @@ def mock_list_dev_users(db: DbSession) -> list[dict[str, Any]]:
         if account.id in seen:
             continue
         seen.add(account.id)
-        out.append(
-            {
-                "id": sid(account.id),
-                "username": account.username,
-                "display_name": account.display_name,
-                "role": account.role,
-                "access_token": token.access_token,
-            }
-        )
+        out.append({
+            "id": sid(account.id),
+            "username": account.username,
+            "display_name": account.display_name,
+            "role": account.role,
+            "access_token": token.access_token,
+        })
     return out
 
 

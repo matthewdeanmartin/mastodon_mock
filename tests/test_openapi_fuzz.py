@@ -1,6 +1,6 @@
 """Live OpenAPI fuzzing of the mock against the upstream Mastodon schema.
 
-Loads the ground-truth schema (``mastodon_openapi/dist/schema.json``), boots a real
+Loads the ground-truth schema (``mastodon_openapi/preview/schema.json``), boots a real
 ``MockServer``, and throws Schemathesis-generated requests at every *shared, read-only*
 operation, asserting the responses conform to the schema (status code, content type, and
 — where the mock returns it — response body shape).
@@ -44,7 +44,7 @@ from mastodon_mock.testing import MockServer  # noqa: E402
 # booted server can exceed hypothesis' default per-example deadline.
 _MAX_EXAMPLES = int(os.environ.get("HYPOTHESIS_MAX_EXAMPLES", "15"))
 
-TRUTH_PATH = Path(__file__).resolve().parent.parent / "mastodon_openapi" / "dist" / "schema.json"
+TRUTH_PATH = Path(__file__).resolve().parent.parent / "mastodon_openapi" / "preview" / "schema.json"
 
 # The seeded account whose token we authenticate as (see MockServer default seed).
 _AUTH_TOKEN = "alice_token"  # nosec B105 - test fixture token, not a secret

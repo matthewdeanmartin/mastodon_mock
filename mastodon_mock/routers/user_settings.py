@@ -36,6 +36,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "reduce_motion": False,
         "disable_swiping": False,
         "expand_spoilers": False,
+        "display_own_posts": True,
+        "display_own_boosts": False,
         "display_media": "default",  # default | show_all | hide_all
     },
     "email_notifications": {

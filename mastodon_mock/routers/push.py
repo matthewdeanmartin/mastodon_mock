@@ -9,6 +9,8 @@ from fastapi import APIRouter, HTTPException, Request
 from mastodon_mock.db.models import OAuthToken, PushSubscription
 from mastodon_mock.deps import CurrentToken, DbSession
 
+from mastodon_mock.serializers.instance import VAPID_PUBLIC_KEY
+
 router = APIRouter(tags=["push"])
 
 _ALERT_KEYS = (
@@ -83,7 +85,7 @@ async def create_push_subscription(request: Request, db: DbSession, token: Curre
     sub = PushSubscription(
         token_id=tok.id,
         endpoint=form.get("subscription[endpoint]", ""),
-        server_key="BA" + "0" * 86,
+        server_key=VAPID_PUBLIC_KEY,
         alerts=_alerts_from_form(form),
         policy=form.get("policy", "all"),
     )

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api';
@@ -9,6 +9,7 @@ import { StatusCard } from '../../status-card/status-card';
   selector: 'app-search',
   imports: [FormsModule, RouterLink, StatusCard],
   templateUrl: './search.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search.css',
 })
 export class Search {

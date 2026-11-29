@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api';
 import { FeaturedTag, Tag } from '../../models';
@@ -7,6 +7,7 @@ import { FeaturedTag, Tag } from '../../models';
   selector: 'app-followed-tags',
   imports: [RouterLink],
   templateUrl: './followed-tags.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './followed-tags.css',
 })
 export class FollowedTags implements OnInit {

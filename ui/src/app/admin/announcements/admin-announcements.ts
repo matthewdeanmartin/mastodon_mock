@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminApi } from '../admin-api';
 import { Announcement } from '../../models';
@@ -8,6 +8,7 @@ import { Announcement } from '../../models';
   selector: 'app-admin-announcements',
   imports: [FormsModule],
   templateUrl: './admin-announcements.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-announcements.css',
 })
 export class AdminAnnouncements implements OnInit {
@@ -56,7 +57,9 @@ export class AdminAnnouncements implements OnInit {
   }
 
   togglePublished(a: Announcement): void {
-    const call = a.published ? this.api.unpublishAnnouncement(a.id) : this.api.publishAnnouncement(a.id);
+    const call = a.published
+      ? this.api.unpublishAnnouncement(a.id)
+      : this.api.publishAnnouncement(a.id);
     call.subscribe((u) => this.replace(u));
   }
 

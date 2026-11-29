@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api';
 import { Auth } from '../../auth';
@@ -15,6 +15,7 @@ type ExploreTab = 'posts' | 'hashtags';
   selector: 'app-explore',
   imports: [RouterLink],
   templateUrl: './explore.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './explore.css',
 })
 export class Explore implements OnInit {

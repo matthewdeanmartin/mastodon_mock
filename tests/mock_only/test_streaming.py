@@ -165,12 +165,20 @@ def test_websocket_stream_uses_real_wire_format(mastodon_mock_server: MockServer
 
     alice = mastodon_mock_server.client("alice")
     with connect(f"{_ws_base(mastodon_mock_server)}/api/v1/streaming?stream=public") as ws:
+        alice.status_post("quiet post", visibility="unlisted")
         post = alice.status_post("ws hello")
         frame = json.loads(ws.recv(timeout=5))
         assert frame["stream"] == ["public"]
         assert frame["event"] == "update"
         payload = json.loads(frame["payload"])  # payload is a JSON-encoded *string*
         assert "ws hello" in payload["content"]
+
+        alice.status_update(post["id"], "edited on the wire")
+        frame = json.loads(ws.recv(timeout=5))
+        assert frame["event"] == "status.update"
+        edited = json.loads(frame["payload"])
+        assert edited["id"] == str(post["id"])
+        assert "edited on the wire" in edited["content"]
 
         alice.status_delete(post["id"])
         frame = json.loads(ws.recv(timeout=5))
@@ -197,6 +205,48 @@ def test_websocket_user_stream_authenticates_via_query_token(
         frame = json.loads(ws.recv(timeout=5))
         assert frame["event"] == "update"
         assert "ws live from bob" in json.loads(frame["payload"])["content"]
+
+
+def test_notification_stream_only_delivers_recipient_notifications(mastodon_mock_server: MockServer) -> None:
+    """An ordinary home update and another account's notification stay off this stream."""
+    import json
+
+    from websockets.sync.client import connect
+
+    alice = mastodon_mock_server.client("alice")
+    bob = mastodon_mock_server.client("bob")
+    url = (
+        f"{_ws_base(mastodon_mock_server)}/api/v1/streaming?stream=user:notification&access_token={alice.access_token}"
+    )
+    with connect(url) as ws:
+        alice.status_favourite(bob.status_post("for bob")["id"])
+        post = alice.status_post("for alice")
+        bob.status_favourite(post["id"])
+        frame = json.loads(ws.recv(timeout=5))
+        assert frame["event"] == "notification"
+        payload = json.loads(frame["payload"])
+        assert payload["type"] == "favourite"
+        assert payload["status"]["id"] == str(post["id"])
+
+
+def test_named_notification_stream_filters_home_updates(mastodon_mock_server: MockServer) -> None:
+    """The named SSE endpoint emits notifications with the same recipient isolation."""
+    import json
+
+    import httpx2 as httpx
+
+    alice = mastodon_mock_server.client("alice")
+    bob = mastodon_mock_server.client("bob")
+    url = f"{mastodon_mock_server.base_url}/api/v1/streaming/user/notification"
+    with httpx.stream("GET", url, headers={"Authorization": f"Bearer {alice.access_token}"}, timeout=5) as response:
+        response.raise_for_status()
+        lines = response.iter_lines()
+        assert next(lines) == ":connected"
+        post = alice.status_post("home only")
+        bob.status_favourite(post["id"])
+        assert next(line for line in lines if line.startswith("event:")) == "event: notification"
+        payload = json.loads(next(line for line in lines if line.startswith("data:"))[5:])
+        assert payload["status"]["id"] == str(post["id"])
 
 
 def test_streaming_disabled_404s() -> None:

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminApi } from '../admin-api';
 import { EmailDomainBlock } from '../../models';
@@ -7,6 +7,7 @@ import { EmailDomainBlock } from '../../models';
   selector: 'app-admin-email-blocks',
   imports: [FormsModule],
   templateUrl: './admin-email-blocks.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-lists.css',
 })
 export class AdminEmailBlocks implements OnInit {

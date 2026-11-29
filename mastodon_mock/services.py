@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from mastodon_mock.db.models import (
     Account,
+    AccountSettings,
     Notification,
     NotificationPolicy,
     NotificationPolicyOverride,
@@ -28,6 +29,15 @@ from mastodon_mock.db.models import (
 
 _MENTION_RE = re.compile(r"@([a-zA-Z0-9_]+(?:@[a-zA-Z0-9_.-]+)?)")
 _HASHTAG_RE = re.compile(r"(?:^|\B)#(\w+)")
+
+
+def home_display_preferences(session: Session, account_id: int) -> tuple[bool, bool]:
+    """Return whether the account includes its own posts and boosts in home."""
+    settings = session.get(AccountSettings, account_id)
+    appearance = settings.data.get("appearance", {}) if settings is not None else {}
+    if not isinstance(appearance, dict):
+        appearance = {}
+    return appearance.get("display_own_posts", True) is not False, appearance.get("display_own_boosts") is True
 
 
 def get_or_create_relationship(session: Session, source_id: int, target_id: int) -> Relationship:

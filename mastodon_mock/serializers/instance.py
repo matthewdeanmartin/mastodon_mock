@@ -19,6 +19,11 @@ _CONTACT_ROLE_PRIORITY = ("owner", "admin", "moderator")
 # The advertised status length limit. The write path enforces the *same*
 # constant (see routers/statuses.py) so the mock can't claim 500 in instance
 # metadata while silently accepting longer posts.
+# Public test fixture only. The mock never sends encrypted push messages.
+VAPID_PUBLIC_KEY = "BJJEXQsiXae76NNKHbMODz0zyc8qsorsOfHw9fUIYWHw2AtPnplk7jFO_G93yPwTedWHyp4tGiTBQ1ePNQEqlEc"
+MAX_COLLECTION_ITEMS = 25
+MAX_COLLECTION_NAME_LENGTH = 40
+MAX_COLLECTION_DESCRIPTION_LENGTH = 100
 MAX_STATUS_CHARACTERS = 500
 MAX_MEDIA_ATTACHMENTS = 4
 
@@ -39,7 +44,7 @@ _MEDIA_CONFIG = {
 # schemas; values match real Mastodon defaults.
 _ACCOUNTS_CONFIG = {
     "max_featured_tags": 10,
-    "max_pinned_statuses": 4,
+    "max_pinned_statuses": 5,
 }
 _POLL_CONFIG = {
     "max_options": 4,
@@ -117,12 +122,32 @@ def serialize_instance_v2(session: Session, config: MastodonMockConfig) -> dict[
         "thumbnail": {"url": f"{config.base_url}/headers/generated/instance.svg"},
         "languages": ["en"],
         "configuration": {
-            "accounts": _ACCOUNTS_CONFIG,
+            "accounts": {
+                **_ACCOUNTS_CONFIG,
+                "max_display_name_length": 40,
+                "max_note_length": 500,
+                "max_avatar_description_length": 150,
+                "max_header_description_length": 150,
+                "max_profile_fields": 4,
+                "profile_field_name_limit": 255,
+                "profile_field_value_limit": 255,
+            },
+            "vapid": {"public_key": VAPID_PUBLIC_KEY},
+            "collections": {
+                "max_items": MAX_COLLECTION_ITEMS,
+                "max_name_length": MAX_COLLECTION_NAME_LENGTH,
+                "max_description_length": MAX_COLLECTION_DESCRIPTION_LENGTH,
+            },
             "urls": {"streaming": config.streaming_url if config.streaming.enabled else None},
             "statuses": _STATUS_CONFIG,
             "media_attachments": _MEDIA_CONFIG,
             "polls": _POLL_CONFIG,
             "translation": {"enabled": config.translation_enabled},
+            "timelines_access": {
+                name: {"local": "public", "remote": "public"}
+                for name in ("live_feeds", "hashtag_feeds", "trending_link_feeds")
+            },
+            "limited_federation": False,
         },
         "registrations": {
             "enabled": config.registrations_enabled,

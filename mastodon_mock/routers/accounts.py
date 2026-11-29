@@ -17,11 +17,12 @@ from mastodon_mock.db.models import (
     UserListAccount,
     utcnow,
 )
-from mastodon_mock.deps import Config, CurrentAccount, DbSession, RequiredAccount
+from mastodon_mock.deps import Config, CurrentAccount, CurrentToken, DbSession, RequiredAccount, require_account
 from mastodon_mock.pagination import clamp_limit, clamp_offset, paginate, parse_db_id
 from mastodon_mock.routers.helpers import PageQuery, array_query, read_body, set_link_header, truthy
 from mastodon_mock.routers.tags import featured_tags_for
-from mastodon_mock.serializers.accounts import serialize_account
+from mastodon_mock.serializers.accounts import account_state, serialize_account
+from mastodon_mock.versioning import api_version_for
 from mastodon_mock.serializers.misc import serialize_list
 from mastodon_mock.serializers.relationships import serialize_relationship
 from mastodon_mock.serializers.statuses import serialize_status_list
@@ -49,8 +50,18 @@ def _get_account_or_404(db: DbSession, account_id: str) -> Account:
 
 
 @router.get("/api/v1/accounts/verify_credentials")
-def verify_credentials(account: RequiredAccount, db: DbSession, config: Config) -> dict[str, Any]:
-    """Return the authed account with its ``source`` block."""
+def verify_credentials(
+    account: CurrentAccount, db: DbSession, config: Config, token: CurrentToken, allow_nonfunctional: bool = False
+) -> dict[str, Any]:
+    """Allow a signed-in 5.0 client to inspect pending or restricted account state."""
+    if account is None and token is not None and allow_nonfunctional and api_version_for(config.mocked_version) >= 12:
+        raise HTTPException(422, "This method requires an authenticated user")
+    if api_version_for(config.mocked_version) >= 12 and account is not None:
+        state = account_state(account)
+        if config.moderation.enforce_actions and not allow_nonfunctional and not state["functional"]:
+            raise HTTPException(403, state["error"])
+    else:
+        account = require_account(account, config)
     return serialize_account(db, account, config, with_source=True)
 
 
@@ -152,12 +163,10 @@ async def account_familiar_followers(
         }
         common = my_followers & their_followers
         accounts = [db.get(Account, aid) for aid in common]
-        out.append(
-            {
-                "id": str(target_id),
-                "accounts": [serialize_account(db, a, config) for a in accounts if a is not None],
-            }
-        )
+        out.append({
+            "id": str(target_id),
+            "accounts": [serialize_account(db, a, config) for a in accounts if a is not None],
+        })
     return out
 
 
@@ -491,11 +500,18 @@ async def update_credentials(
     form = await read_body(request)
 
     def get_value(name: str) -> Any:
+        source = form.get("source")
+        if name.startswith("source[") and isinstance(source, dict):
+            return source.get(name[7:-1])
         return form.get(name)
 
     if (v := get_value("display_name")) is not None:
+        if len(str(v)) > 40:
+            raise HTTPException(422, "Display name exceeds 40 characters")
         account.display_name = str(v)
     if (v := get_value("note")) is not None:
+        if len(str(v)) > 500:
+            raise HTTPException(422, "Note exceeds 500 characters")
         account.note = str(v)
     for name in ("avatar_description", "header_description"):
         if name in form:
@@ -503,6 +519,9 @@ async def update_credentials(
             if value is not None and len(str(value)) > 150:
                 raise HTTPException(status_code=422, detail=f"{name} is too long (maximum is 150 characters)")
             setattr(account, name, str(value) if value is not None else "")
+    for name in ("indexable", "hide_collections"):
+        if name in form:
+            setattr(account, name, truthy(form[name]))
     if (v := get_value("locked")) is not None:
         account.locked = str(v).lower() in ("true", "1", "on")
     if (v := get_value("bot")) is not None:
@@ -518,6 +537,8 @@ async def update_credentials(
 
     fields = _collect_fields(form)
     if fields is not None:
+        if len(fields) > 4 or any(len(f["value"]) > 255 or len(f["name"]) > 255 for f in fields):
+            raise HTTPException(422, "Profile fields exceed instance limits")
         account.fields = fields
 
     await _store_upload(request, form.get("avatar"), account, "avatar")
@@ -535,15 +556,13 @@ def get_profile(db: DbSession, config: Config, account: RequiredAccount) -> dict
     CredentialAccount shape doesn't carry; overlay static defaults for those.
     """
     data = serialize_account(db, account, config, with_source=True)
-    data.update(
-        {
-            "avatar_description": account.avatar_description,
-            "header_description": account.header_description,
-            "show_featured": True,
-            "show_media": True,
-            "show_media_replies": True,
-        }
-    )
+    data.update({
+        "avatar_description": account.avatar_description,
+        "header_description": account.header_description,
+        "show_featured": True,
+        "show_media": True,
+        "show_media_replies": True,
+    })
     return data
 
 
@@ -619,6 +638,12 @@ def _collect_fields(form: Any) -> list[dict[str, Any]] | None:
     """Collect ``fields_attributes[n][name|value]`` form keys, if present."""
     indices: dict[int, dict[str, str]] = {}
     found = False
+    nested = form.get("fields_attributes")
+    if isinstance(nested, dict):
+        for key, value in nested.items():
+            if str(key).isdigit() and isinstance(value, dict):
+                indices[int(key)] = {field: str(value.get(field) or "") for field in ("name", "value")}
+        found = True
     for key in form:
         if key.startswith("fields_attributes["):
             found = True

@@ -29,6 +29,16 @@ def client() -> Iterator[TestClient]:
         yield test_client
 
 
+def test_advertised_collection_limits(client: TestClient) -> None:
+    """Clients can discover limits and submit a collection at both text boundaries."""
+    limits = client.get("/api/v2/instance").json()["configuration"]["collections"]
+    assert limits == {"max_items": 25, "max_name_length": 40, "max_description_length": 100}
+    data = {"name": "n" * limits["max_name_length"], "description": "d" * limits["max_description_length"]}
+    assert client.post("/api/v1/collections", json=data).status_code == 200
+    for field in data:
+        assert client.post("/api/v1/collections", json={**data, field: data[field] + "!"}).status_code == 422
+
+
 def test_collection_round_trip_and_revocation(client: TestClient) -> None:
     """Collections persist, protect ownership, and remove revoked items from reads."""
     member_headers = {"Authorization": "Bearer member_token"}

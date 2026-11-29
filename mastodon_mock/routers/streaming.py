@@ -28,6 +28,7 @@ from mastodon_mock.streaming import (
     hashtag_channel,
     list_channel,
     sse_format,
+    notification_channel,
     user_channel,
     ws_format,
 )
@@ -87,9 +88,9 @@ async def stream_user(request: Request, account: RequiredAccount) -> StreamingRe
 
 @router.get("/api/v1/streaming/user/notification")
 async def stream_user_notification(request: Request, account: RequiredAccount) -> StreamingResponse:
-    """Legacy split stream: notifications only, same channel as ``stream_user``."""
+    """Notifications for the authenticated account."""
     bus = _require_streaming(request)
-    return _stream(request, bus, user_channel(account.id))
+    return _stream(request, bus, notification_channel(account.id))
 
 
 @router.get("/api/v1/streaming/public")
@@ -168,10 +169,10 @@ def _resolve_legacy_channel(query_params: QueryParams, account: Account | None) 
     endpoints, which differ only in transport, not in which events they deliver.
     """
     stream = query_params.get("stream")
-    if stream == "user":
+    if stream in {"user", "user:notification"}:
         if account is None:
             raise HTTPException(status_code=401, detail="The access token is invalid")
-        return user_channel(account.id)
+        return user_channel(account.id) if stream == "user" else notification_channel(account.id)
     if stream == "public":
         return "public"
     if stream == "public:local":

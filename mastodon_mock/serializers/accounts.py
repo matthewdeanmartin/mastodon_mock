@@ -18,6 +18,8 @@ from mastodon_mock.serializers.common import (
     sid,
 )
 
+from mastodon_mock.versioning import api_version_for
+
 if TYPE_CHECKING:
     from mastodon_mock.serializers.batch import BatchContext
 
@@ -61,6 +63,25 @@ def _statuses_count(session: Session, account_id: int) -> int:
 def _last_status_at(session: Session, account_id: int) -> Any:
     """Return the timestamp of the account's most recent status, or ``None``."""
     return session.scalar(select(func.max(Status.created_at)).where(Status.account_id == account_id))
+
+
+def account_state(account: Account) -> dict[str, Any]:
+    """Report the first nonfunctional account condition in Mastodon precedence order."""
+    conditions = (
+        (not account.confirmed, "pending_confirmation", "Your email address is not confirmed"),
+        (not account.approved, "pending_approval", "Your account is awaiting approval"),
+        (account.requested_deletion_at is not None, "account_deleted", "Your account has been deleted"),
+        (account.suspended, "account_suspended", "Your account is suspended"),
+        (account.disabled, "login_disabled", "Your login is currently disabled"),
+    )
+    code, message = next(((code, message) for present, code, message in conditions if present), (None, None))
+    return {
+        "functional": code is None,
+        "confirmed": account.confirmed,
+        "approved": account.approved,
+        "error_code": code,
+        "error": message,
+    }
 
 
 def serialize_account(
@@ -168,6 +189,8 @@ def serialize_account(
             "indexable": account.indexable,
             "hide_collections": account.hide_collections,
         }
+        if api_version_for(config.mocked_version) >= 12:
+            data["state"] = account_state(account)
         data["role"] = _credential_role(account.role)
         # with_source variant is request-specific; never memoized.
         return data

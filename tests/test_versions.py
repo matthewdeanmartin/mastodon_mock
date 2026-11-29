@@ -23,7 +23,7 @@ def _free_port() -> int:
         return int(s.getsockname()[1])
 
 
-@pytest.fixture(params=[CURRENT_VERSION, PREVIOUS_VERSION])
+@pytest.fixture(params=[CURRENT_VERSION, "5.0.0-rc.2+pr-41953-abe1fc8", PREVIOUS_VERSION, "4.6.11"])
 def versioned_server(request: pytest.FixtureRequest) -> Iterator[tuple[str, str]]:
     """A live server pinned to each tested Mastodon version."""
     version = request.param
@@ -52,4 +52,5 @@ def test_reported_version(versioned_server: tuple[str, str]) -> None:
     assert info.version == version
 
     info_v2 = client.instance_v2()
-    assert info_v2.api_versions["mastodon"] == api_version_for(version)
+    expected_level = 12 if version.startswith("5.") else 11
+    assert info_v2.api_versions["mastodon"] == api_version_for(version) == expected_level

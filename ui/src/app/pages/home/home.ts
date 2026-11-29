@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { Api } from '../../api';
 import { Status } from '../../models';
@@ -10,6 +17,7 @@ import { Streaming } from '../../streaming';
 @Component({
   selector: 'app-home',
   imports: [Compose, StatusCard, Announcements],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './home.html',
 })
 export class Home implements OnInit, OnDestroy {

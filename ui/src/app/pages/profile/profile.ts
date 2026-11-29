@@ -1,4 +1,11 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Api } from '../../api';
 import { Auth } from '../../auth';
@@ -11,6 +18,7 @@ import { ListDialog } from '../../list-dialog/list-dialog';
   selector: 'app-profile',
   imports: [StatusCard, ReportDialog, ListDialog],
   templateUrl: './profile.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './profile.css',
 })
 export class Profile implements OnInit {

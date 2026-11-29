@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api';
@@ -8,6 +8,7 @@ import { UserList } from '../../models';
   selector: 'app-lists',
   imports: [RouterLink, FormsModule],
   templateUrl: './lists.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './lists.css',
 })
 export class Lists implements OnInit {

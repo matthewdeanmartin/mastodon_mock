@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminApi } from '../admin-api';
 import { DomainBlock } from '../../models';
@@ -7,6 +7,7 @@ import { DomainBlock } from '../../models';
   selector: 'app-admin-domains',
   imports: [FormsModule],
   templateUrl: './admin-domains.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-domains.css',
 })
 export class AdminDomains implements OnInit {

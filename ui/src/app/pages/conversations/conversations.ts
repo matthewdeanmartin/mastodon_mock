@@ -1,4 +1,11 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { Compose } from '../../compose/compose';
 import { Api } from '../../api';
 import { Auth } from '../../auth';
@@ -9,6 +16,7 @@ import { StatusCard } from '../../status-card/status-card';
   selector: 'app-conversations',
   imports: [Compose, StatusCard],
   templateUrl: './conversations.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './conversations.css',
 })
 export class Conversations implements OnInit {
@@ -19,8 +27,8 @@ export class Conversations implements OnInit {
   protected loading = signal(true);
   protected selectedId = signal<string | null>(null);
 
-  protected selected = computed(() =>
-    this.conversations().find((c) => c.id === this.selectedId()) ?? null,
+  protected selected = computed(
+    () => this.conversations().find((c) => c.id === this.selectedId()) ?? null,
   );
 
   /** Pre-seed a direct reply with @mentions of the other participants. */

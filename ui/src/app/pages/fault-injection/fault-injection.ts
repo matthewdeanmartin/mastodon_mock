@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../api';
 import { FaultEffectType, FaultRule, FaultRuleDraft } from '../../models';
@@ -7,6 +7,7 @@ import { FaultEffectType, FaultRule, FaultRuleDraft } from '../../models';
   selector: 'app-fault-injection',
   imports: [FormsModule],
   templateUrl: './fault-injection.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './fault-injection.css',
 })
 export class FaultInjection implements OnInit {

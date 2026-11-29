@@ -5,6 +5,27 @@ know — before you assert on something — whether you're testing real behaviou
 placeholder. Browse `/docs` on a running server for its endpoint schemas;
 see [OpenAPI maintenance](../extending/openapi-sync.md) for contract comparisons.
 
+## Mastodon 5.0 client compatibility
+
+The default instance reports `5.0.0` and API level 12. Set `mocked_version` to
+`4.7.6` for the preceding server family or to a suffixed production build string
+to exercise client version parsing.
+
+- Register an app and discover the VAPID public key through instance v2. The
+  application entity omits its deprecated key on 5.0.
+- Discover OAuth signup through `prompt_values_supported`. With `prompt=create`,
+  register a fresh local username and exchange its one-use code at the registered
+  callback. The mock accepts S256 PKCE and honors closed or approval-required
+  registrations. Use `allow_nonfunctional=true` on credential verification to read
+  the resulting account state. The signup form simulates registration without email delivery.
+- Home-feed clients can exclude direct messages, replies, quotes and boosts before
+  pagination. Own posts appear by default and own boosts are hidden. The appearance
+  settings `display_own_posts` and `display_own_boosts` control both the feed and
+  the corresponding values in `GET /api/v1/preferences`.
+- Collections persist ownership and membership, enforce the limits advertised by
+  instance v2, and hide suspended owners. Set `disable_announcement_reactions`
+  to exercise the server's 400 response when clients add or remove a reaction.
+
 ## Coverage levels
 
 | Level | Meaning |
@@ -69,7 +90,7 @@ relationships, notifications, and pagination you'd expect.
   OAuth token. This models subscription state only; encrypted delivery is not implemented.
 - **Streaming** (SSE) — `stream_user`, `stream_public` (+ `local`/`remote`),
   `stream_hashtag` (+ `local`), `stream_list`, `stream_direct`, and `stream_healthy`.
-  Events (`update` / `status_update` / `delete` / `notification` / `conversation`) are
+  Events (`update` / `status.update` / `delete` / `notification` / `conversation`) are
   generated as side effects of the same write paths as the REST API, routed by
   visibility. The legacy WebSocket multiplex endpoint is also implemented. See
   [streaming spec](https://github.com/matthewdeanmartin/mastodon_mock/blob/main/docs/usage/writing-tests.md).
@@ -132,13 +153,12 @@ data:
 - `timeline_link` (empty list), trending `links` / `admin/trends/links` (empty).
 - Admin measures / dimensions / retention — correctly-shaped but zero/empty values.
 - `email_resend_confirmation` (accepts and does nothing).
-- Mastodon 4.6 collections, annual reports, and async refresh status — routed for
-  operation compatibility, but fixed/empty/no-op rather than stateful.
+- Annual reports and async refresh status return empty or fixed responses. Collections persist their items, ownership and notifications.
 - Account identity proofs (empty).
 
 ## Out-of-scope behavior behind routed endpoints
 
-No operation in the pinned Mastodon 4.6 OpenAPI schema is currently truth-only. The
+No operation in the pinned Mastodon 5.0 OpenAPI schema is currently truth-only. The
 remaining out-of-scope pieces are behavior behind routed endpoints:
 
 - **Encrypted WebPush delivery / VAPID signing.** Subscription CRUD is stateful, but

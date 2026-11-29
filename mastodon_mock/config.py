@@ -377,6 +377,7 @@ class MastodonMockConfig(BaseModel):
     # Whether the instance advertises a translation service. Off by default
     # (the mock has no translator); set true to report translation as available.
     translation_enabled: bool = False
+    disable_announcement_reactions: bool = False
     media_storage_path: str | None = None
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     server: ServerConfig = Field(default_factory=ServerConfig)

@@ -327,9 +327,11 @@ def announcement_dismiss(announcement_id: str, db: DbSession, account: RequiredA
 
 @router.put("/api/v1/announcements/{announcement_id}/reactions/{reaction}", status_code=200)
 def announcement_add_reaction(
-    announcement_id: str, reaction: str, db: DbSession, account: RequiredAccount
+    announcement_id: str, reaction: str, db: DbSession, account: RequiredAccount, config: Config
 ) -> dict[str, Any]:
     """Add the logged-in user's reaction to an announcement (idempotent)."""
+    if config.disable_announcement_reactions:
+        raise HTTPException(400, "Emoji reactions are currently not supported on this server")
     announcement = _announcement_or_404(db, announcement_id)
     existing = db.scalar(
         select(AnnouncementReaction).where(
@@ -347,9 +349,11 @@ def announcement_add_reaction(
 
 @router.delete("/api/v1/announcements/{announcement_id}/reactions/{reaction}", status_code=200)
 def announcement_remove_reaction(
-    announcement_id: str, reaction: str, db: DbSession, account: RequiredAccount
+    announcement_id: str, reaction: str, db: DbSession, account: RequiredAccount, config: Config
 ) -> dict[str, Any]:
     """Remove the logged-in user's reaction from an announcement (idempotent)."""
+    if config.disable_announcement_reactions:
+        raise HTTPException(400, "Emoji reactions are currently not supported on this server")
     announcement = _announcement_or_404(db, announcement_id)
     existing = db.scalar(
         select(AnnouncementReaction).where(

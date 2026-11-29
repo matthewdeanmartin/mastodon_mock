@@ -6,10 +6,10 @@ integer ``api_versions.mastodon`` value from the supported release and patch.
 
 from __future__ import annotations
 
-# The newest Mastodon release the mock has been validated against.
-CURRENT_VERSION = "4.7.5"
-# The previous minor line, exercised in the test matrix.
-PREVIOUS_VERSION = "4.6.11"
+# The current production API family, independent of server build suffixes.
+CURRENT_VERSION = "5.0.0"
+# The previous production line, exercised in the test matrix.
+PREVIOUS_VERSION = "4.7.6"
 
 # api_versions.mastodon integer per major.minor line (Mastodon introduced API
 # versioning in 4.3). Update when bumping the pinned versions.
@@ -50,6 +50,8 @@ def parse_version_string(version: str) -> tuple[int, int, int]:
 def api_version_for(mocked_version: str) -> int:
     """Return the integer ``api_versions.mastodon`` value for a version string."""
     major, minor, patch = parse_version_string(mocked_version)
+    if major >= 5:
+        return 12
     if (major, minor, patch) >= (4, 6, 1):
         return 11
     return API_VERSION_BY_MASTODON_VERSION.get((major, minor), 2)

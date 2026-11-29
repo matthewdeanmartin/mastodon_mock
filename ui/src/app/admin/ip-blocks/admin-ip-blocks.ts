@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminApi } from '../admin-api';
 import { IpBlock } from '../../models';
@@ -9,6 +9,7 @@ const SEVERITIES = ['no_access', 'sign_up_requires_approval', 'sign_up_block'] a
   selector: 'app-admin-ip-blocks',
   imports: [FormsModule],
   templateUrl: './admin-ip-blocks.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-lists.css',
 })
 export class AdminIpBlocks implements OnInit {

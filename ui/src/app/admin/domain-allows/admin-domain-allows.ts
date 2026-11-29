@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminApi } from '../admin-api';
 import { DomainAllow } from '../../models';
@@ -7,6 +7,7 @@ import { DomainAllow } from '../../models';
   selector: 'app-admin-domain-allows',
   imports: [FormsModule],
   templateUrl: './admin-domain-allows.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-lists.css',
 })
 export class AdminDomainAllows implements OnInit {
