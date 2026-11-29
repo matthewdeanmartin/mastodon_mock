@@ -1,28 +1,22 @@
 # syntax=docker/dockerfile:1
 # Multi-stage build for the mastodon_mock server (FastAPI + bundled /_ui/ SPA).
 #
-# Stage 1 builds the Angular UI and a wheel from the local source, so the image can be
-# built and smoke-tested from a checkout without waiting on a PyPI release. Stage 2 is a
-# slim runtime that installs only the wheel.
+# Compile the UI with the same Node major as ui/package.json and .nvmrc.
+FROM node:26-bookworm-slim AS ui
+WORKDIR /src/ui
+COPY ui/package.json ui/package-lock.json ./
+RUN npm ci
+COPY ui/ ./
+RUN npm run build
 
-# ---- Stage 1: build the wheel (incl. the Angular UI bundle) ----
 FROM python:3.13-slim AS build
-
-# Node is needed by the hatch build hook (hatch_build.py) to compile the Angular UI into
-# mastodon_mock/_ui_dist before the wheel is assembled.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends nodejs npm \
-    && rm -rf /var/lib/apt/lists/*
-
 RUN pip install --no-cache-dir build
-
 WORKDIR /src
 COPY . .
-
-# Build the wheel; the custom hatch hook runs `npm ci && npm run build` for the UI.
+COPY --from=ui /src/mastodon_mock/_ui_dist/ mastodon_mock/_ui_dist/
+# Without npm, the Hatch hook checks for and packages the prebuilt UI.
 RUN python -m build --wheel --outdir /dist
 
-# ---- Stage 2: slim runtime ----
 FROM python:3.13-slim AS runtime
 
 LABEL maintainer="matthewdeanmartin@gmail.com"

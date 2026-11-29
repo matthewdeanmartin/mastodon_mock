@@ -3,8 +3,14 @@ name: Publish image (GHCR)
 # Build the Docker image from source, smoke-test it, and push to the GitHub Container
 # Registry on each release. See docs/usage/deploying.md.
 on:
-  release:
-    types: [released]
+  workflow_call:
+    inputs:
+      source_ref:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -26,6 +32,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.source_ref || github.sha }}
           persist-credentials: false
       - name: Set up QEMU
         # Enables building the linux/arm64 variant on an amd64 runner.
@@ -64,9 +71,15 @@ jobs:
           load: true
           tags: ${{ env.IMAGE }}:smoke
       - name: Smoke-test the image
+        env:
+          EXPECTED_VERSION: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           docker run --rm "${IMAGE}:smoke" --version
+          if [ -n "$EXPECTED_VERSION" ]; then
+            actual=$(docker run --rm --entrypoint python "${IMAGE}:smoke" -c 'from importlib.metadata import version; print(version("mastodon-mock"))')
+            test "$actual" = "${EXPECTED_VERSION#v}" || { echo "Expected $EXPECTED_VERSION, got $actual"; exit 1; }
+          fi
           docker run -d --name smoke -e PORT=8000 -p 8000:8000 "${IMAGE}:smoke" \
             serve --host 0.0.0.0 --in-memory
           for i in $(seq 1 40); do
