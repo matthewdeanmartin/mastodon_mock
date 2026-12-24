@@ -24,7 +24,7 @@ from __future__ import annotations
 # Operations the mock serves intentionally that upstream Mastodon does not have.
 # Keyed by reason so the intent is reviewable in diffs.
 MOCK_ONLY: dict[tuple[str, str], str] = {
-    ("GET", "/"): "landing page / SPA redirect, not part of the API contract",
+    ("GET", "/"): "product homepage, not part of the API contract",
     ("GET", "/nodeinfo/2.0"): "NodeInfo discovery; real instances serve it but it's not in the Mastodon API schema",
     # Trailing-slash duplicates FastAPI registers alongside the canonical no-slash route.
     ("GET", "/api/v1/conversations/"): "trailing-slash variant of /api/v1/conversations",

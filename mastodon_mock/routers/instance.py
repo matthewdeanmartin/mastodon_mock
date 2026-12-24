@@ -39,6 +39,7 @@ from mastodon_mock.serializers.instance import (
     serialize_instance_v1,
     serialize_instance_v2,
     serialize_nodeinfo,
+    serialize_rules,
 )
 from mastodon_mock.serializers.statuses import serialize_status_list
 
@@ -195,7 +196,7 @@ def nodeinfo_doc(db: DbSession, config: Config) -> dict[str, Any]:
 @router.get("/api/v1/instance/rules")
 def instance_rules(config: Config) -> list[dict[str, Any]]:
     """Return configured instance rules (empty by default)."""
-    return [{"id": str(i + 1), "text": text, "hint": ""} for i, text in enumerate(config.rules)]
+    return serialize_rules(config)
 
 
 @router.get("/api/v1/instance/terms_of_service")

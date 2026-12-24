@@ -63,7 +63,7 @@ describe('Login', () => {
     expect(req.request.method).toBe('POST');
     req.flush({
       id: '1',
-      name: 'mastodon_mock UI',
+      name: 'Mock Console',
       website: null,
       redirect_uri: 'http://localhost/login',
       redirect_uris: ['http://localhost/login'],

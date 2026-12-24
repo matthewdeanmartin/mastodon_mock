@@ -1,5 +1,5 @@
 {
-  "reviewed_on": "2026-11-29",
+  "reviewed_on": "2026-12-24",
   "stable_targets": [
     "4.7.6",
     "4.6.11"
@@ -27,7 +27,7 @@
       "info": {
         "title": "Mastodon API",
         "version": "5.0.0",
-        "description": "Unofficial documentation for the Mastodon API. Generated with [mastodon-openapi](https://github.com/abraham/mastodon-openapi) from [55c6231](https://github.com/mastodon/documentation/commit/55c62319e6b9ca2b116385b18568411422c45e26). Targets [supported](https://github.com/mastodon/mastodon/security/policy#supported-versions) Mastodon versions.",
+        "description": "Unofficial documentation for the Mastodon API. Generated with [mastodon-openapi](https://github.com/abraham/mastodon-openapi) from [53d3c56](https://github.com/mastodon/documentation/commit/53d3c565fdb952e45ff9bc2e811ca3493ab2104c). Targets [supported](https://github.com/mastodon/mastodon/security/policy#supported-versions) Mastodon versions.",
         "contact": {
           "name": "Abraham Williams",
           "email": "hi@abrah.am"
@@ -41,9 +41,9 @@
           "altText": "Mastodon logo"
         }
       },
-      "generator_commit": "40cd28872cc99932b0fbb5bec30453abda676f84",
-      "sha256_lf": "56a5362e6e9f1e4b6b20e956c9fa50aea3ad2c8e67498cb1c3beaeb24807290f",
-      "documentation_commit": "55c62319e6b9ca2b116385b18568411422c45e26"
+      "generator_commit": "3fca4eca305aaf44a498e0594fd30ad168f4732f",
+      "sha256_lf": "fadac44bc4a5736ebaf63035f14c0cc1d299e0758985cef3dab79d9a3861729a",
+      "documentation_commit": "53d3c565fdb952e45ff9bc2e811ca3493ab2104c"
     }
   },
   "current_target": {

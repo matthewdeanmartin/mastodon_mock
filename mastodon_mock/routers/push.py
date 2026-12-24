@@ -8,7 +8,6 @@ from fastapi import APIRouter, HTTPException, Request
 
 from mastodon_mock.db.models import OAuthToken, PushSubscription
 from mastodon_mock.deps import CurrentToken, DbSession
-
 from mastodon_mock.serializers.instance import VAPID_PUBLIC_KEY
 
 router = APIRouter(tags=["push"])
@@ -56,6 +55,7 @@ def _serialize(sub: PushSubscription) -> dict[str, Any]:
         "endpoint": sub.endpoint,
         "alerts": sub.alerts,
         "server_key": sub.server_key,
+        "standard": False,  # The mock only models legacy push subscriptions.
         "policy": sub.policy,
     }
 

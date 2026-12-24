@@ -113,6 +113,7 @@ async def create_app(request: Request, db: DbSession, config: Config) -> dict[st
         "redirect_uris": app.redirect_uris,
         "client_id": app.client_id,
         "client_secret": app.client_secret,
+        "client_secret_expires_at": 0,  # nosec B105 - zero means no expiry
         **({"vapid_key": VAPID_PUBLIC_KEY} if api_version_for(config.mocked_version) < 12 else {}),
         "scopes": app.scopes,
     }
@@ -533,8 +534,7 @@ def mock_list_dev_users(db: DbSession) -> list[dict[str, Any]]:
     Returns the most-recent token per account so a tester can click to autofill it.
     """
     rows = (
-        db
-        .query(Account, OAuthToken)
+        db.query(Account, OAuthToken)
         .join(OAuthToken, OAuthToken.account_id == Account.id)
         .filter(Account.domain.is_(None))
         .order_by(OAuthToken.created_at.desc())
@@ -546,13 +546,15 @@ def mock_list_dev_users(db: DbSession) -> list[dict[str, Any]]:
         if account.id in seen:
             continue
         seen.add(account.id)
-        out.append({
-            "id": sid(account.id),
-            "username": account.username,
-            "display_name": account.display_name,
-            "role": account.role,
-            "access_token": token.access_token,
-        })
+        out.append(
+            {
+                "id": sid(account.id),
+                "username": account.username,
+                "display_name": account.display_name,
+                "role": account.role,
+                "access_token": token.access_token,
+            }
+        )
     return out
 
 

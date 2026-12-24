@@ -1,4 +1,4 @@
-# Admin UI and Admin API
+# Mock Console and Admin API
 
 `mastodon_mock` ships two related admin surfaces:
 
@@ -8,7 +8,7 @@
 
 Both are for local testing and development. They are not a security model.
 
-## Bundled UI
+## Mock Console
 
 Run the server and open the UI:
 
@@ -22,8 +22,14 @@ Then visit:
 http://127.0.0.1:3000/_ui/
 ```
 
-If the packaged UI bundle is available, `GET /` redirects to `/_ui/`.
-Without a bundle, `/` returns a small HTML landing page; the API remains available.
+The product page at `/` links to Mock Console when the bundle is installed.
+For a tour, start with `mastodon_mock serve --in-memory --demo`. Select **Mock Login**
+and sign in as Ada to see the admin pages. Use a regular account to file a
+report, then return as Ada to review it. The screenshots include sample reports
+submitted after startup. The fresh demo starts with an empty queue.
+
+[Mock Console](http://127.0.0.1:3000/_ui/) is the bundled test client.
+[Mawkingbird](https://github.com/matthewdeanmartin/mawkingbird) is developed separately.
 
 If the bundle has not been built in an editable checkout, the server still starts and the
 `/_ui/` mount is skipped. Build it from source with:

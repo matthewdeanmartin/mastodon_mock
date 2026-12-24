@@ -22,7 +22,6 @@ from mastodon_mock.pagination import clamp_limit, clamp_offset, paginate, parse_
 from mastodon_mock.routers.helpers import PageQuery, array_query, read_body, set_link_header, truthy
 from mastodon_mock.routers.tags import featured_tags_for
 from mastodon_mock.serializers.accounts import account_state, serialize_account
-from mastodon_mock.versioning import api_version_for
 from mastodon_mock.serializers.misc import serialize_list
 from mastodon_mock.serializers.relationships import serialize_relationship
 from mastodon_mock.serializers.statuses import serialize_status_list
@@ -33,6 +32,7 @@ from mastodon_mock.services import (
     get_or_create_relationship,
 )
 from mastodon_mock.streaming_events import flush_stream_notifications
+from mastodon_mock.versioning import api_version_for
 
 router = APIRouter(tags=["accounts"])
 
@@ -163,10 +163,12 @@ async def account_familiar_followers(
         }
         common = my_followers & their_followers
         accounts = [db.get(Account, aid) for aid in common]
-        out.append({
-            "id": str(target_id),
-            "accounts": [serialize_account(db, a, config) for a in accounts if a is not None],
-        })
+        out.append(
+            {
+                "id": str(target_id),
+                "accounts": [serialize_account(db, a, config) for a in accounts if a is not None],
+            }
+        )
     return out
 
 
@@ -556,13 +558,15 @@ def get_profile(db: DbSession, config: Config, account: RequiredAccount) -> dict
     CredentialAccount shape doesn't carry; overlay static defaults for those.
     """
     data = serialize_account(db, account, config, with_source=True)
-    data.update({
-        "avatar_description": account.avatar_description,
-        "header_description": account.header_description,
-        "show_featured": True,
-        "show_media": True,
-        "show_media_replies": True,
-    })
+    data.update(
+        {
+            "avatar_description": account.avatar_description,
+            "header_description": account.header_description,
+            "show_featured": True,
+            "show_media": True,
+            "show_media_replies": True,
+        }
+    )
     return data
 
 

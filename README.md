@@ -1,5 +1,7 @@
 # Mastodon Mock
 
+[Product tour](https://mastodon-mock.readthedocs.io/en/latest/product/) · [Documentation](https://mastodon-mock.readthedocs.io/en/latest/) · [Mock Console](docs/usage/admin-ui.md)
+
 [![PyPI version](https://badge.fury.io/py/mastodon_mock.svg)](https://badge.fury.io/py/mastodon_mock)
 [![CI](https://github.com/matthewdeanmartin/mastodon_mock/actions/workflows/build.yml/badge.svg)](https://github.com/matthewdeanmartin/mastodon_mock/actions/workflows/build.yml)
 [![Python versions](https://img.shields.io/pypi/pyversions/mastodon_mock.svg)](https://pypi.org/project/mastodon_mock/)
@@ -19,7 +21,7 @@ Highlights:
 - Fast disposable SQLite state, with deterministic seed data and reset support.
 - Pytest fixtures, a context manager, and decorator sugar for zero-boilerplate tests.
 - Bulk sample-data generation for demos, UI work, and performance checks.
-- Bundled web client and admin UI at `/_ui/` when the package includes the built frontend.
+- Mock Console, the bundled web client and admin UI at `/_ui/` when the package includes the built frontend.
 - Admin/moderation endpoints for account actions, reports, domain blocks, email blocks, and IP blocks.
 
 ## Installation
@@ -51,7 +53,7 @@ client = Mastodon(access_token="mock_token", api_base_url="http://127.0.0.1:3000
 client.status_post("hello from a mock!")
 ```
 
-Open `http://127.0.0.1:3000/_ui/` for the bundled browser UI when it is available. The UI
+Open `http://127.0.0.1:3000/_ui/` for Mock Console when it is available. The UI
 covers timelines, compose/reply, boost/favourite/bookmark, **quote posts**, threads,
 profiles, search, lists, an **About this server** page (instance rules, terms of service,
 custom emojis), an **announcements banner** (dismiss + emoji reactions), and an admin

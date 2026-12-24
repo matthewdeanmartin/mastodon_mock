@@ -35,7 +35,6 @@ dependencies = [
     "alembic>=1.13.0",
     "pydantic>=2.0.0",
     "python-multipart>=0.0.9",
-    "orjson>=3.10.0",
 ]
 
 [project.optional-dependencies]
@@ -78,6 +77,7 @@ packages = ["mastodon_mock"]
 include = [
     "mastodon_mock/**/*.py",
     "mastodon_mock/py.typed",
+    "mastodon_mock/product/**",
     "/README.md",
     "LICENSE",
 ]
@@ -174,7 +174,6 @@ dev = [
     # Transitive tooling dependencies; keep at the bottom as audit floors.
     "pip>=26.2.1",
     "setuptools>=83.0.0",
-    "pillow>=12.3.0",
 ]
 
 [tool.uv]

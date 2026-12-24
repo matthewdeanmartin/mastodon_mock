@@ -103,7 +103,7 @@ def serialize_instance_v1(session: Session, config: MastodonMockConfig) -> dict[
             "polls": _POLL_CONFIG,
         },
         "contact_account": _contact_account(session, config),
-        "rules": _rules(config),
+        "rules": serialize_rules(config),
     }
 
 
@@ -138,9 +138,12 @@ def serialize_instance_v2(session: Session, config: MastodonMockConfig) -> dict[
                 "max_name_length": MAX_COLLECTION_NAME_LENGTH,
                 "max_description_length": MAX_COLLECTION_DESCRIPTION_LENGTH,
             },
-            "urls": {"streaming": config.streaming_url if config.streaming.enabled else None},
+            "urls": {
+                "streaming": config.streaming_url if config.streaming.enabled else None,
+                "about": f"{config.base_url}/about",
+            },
             "statuses": _STATUS_CONFIG,
-            "media_attachments": _MEDIA_CONFIG,
+            "media_attachments": {**_MEDIA_CONFIG, "description_limit": 10_000},
             "polls": _POLL_CONFIG,
             "translation": {"enabled": config.translation_enabled},
             "timelines_access": {
@@ -155,7 +158,7 @@ def serialize_instance_v2(session: Session, config: MastodonMockConfig) -> dict[
             "message": None,
         },
         "contact": {"email": config.email, "account": _contact_account(session, config)},
-        "rules": _rules(config),
+        "rules": serialize_rules(config),
         "icon": [],
         "api_versions": {"mastodon": api_version_for(config.mocked_version)},
     }
@@ -175,6 +178,6 @@ def serialize_nodeinfo(session: Session, config: MastodonMockConfig) -> dict[str
     }
 
 
-def _rules(config: MastodonMockConfig) -> list[dict[str, Any]]:
+def serialize_rules(config: MastodonMockConfig) -> list[dict[str, Any]]:
     """Serialize configured instance rules."""
-    return [{"id": str(i + 1), "text": text, "hint": ""} for i, text in enumerate(config.rules)]
+    return [{"id": str(i + 1), "text": text, "hint": "", "translations": {}} for i, text in enumerate(config.rules)]

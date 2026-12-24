@@ -12,7 +12,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from mastodon_mock.config import MastodonMockConfig
@@ -235,25 +235,16 @@ def create_app(config: MastodonMockConfig | None = None) -> FastAPI:
         """Liveness probe, matching real Mastodon's bare-text ``/health``."""
         return Response(content="OK", media_type="text/plain")
 
-    @app.get("/")
-    def root() -> Response:
-        """Root: serve HTML, same as real Mastodon instances (e.g. mastodon.social).
+    product = Path(__file__).parent / "product"
+    app.mount("/_product", StaticFiles(directory=product / "assets"), name="product")
+    homepage = (product / "index.html").read_text(encoding="utf-8")
+    console_url, console_label = ("/_ui/", "Open Mock Console") if ui_available else ("#build", "Build Mock Console")
+    homepage = homepage.replace("{{console_url}}", console_url).replace("{{console_label}}", console_label)
 
-        The JSON identity blob previously served here isn't part of the real
-        Mastodon API contract — API clients hit ``/api/...`` and never depend on
-        what ``/`` returns. So ``/`` always behaves like a browser landing page:
-        redirect into the SPA at ``/_ui/`` when it's built, otherwise serve a
-        minimal HTML stub.
-        """
-        if ui_available:
-            return RedirectResponse(url="/_ui/")
-        return Response(content=_NO_UI_HTML, media_type="text/html")
+    @app.get("/")
+    @app.get("/about", include_in_schema=False)
+    def root() -> HTMLResponse:
+        """Show the product page and the appropriate console action for this installation."""
+        return HTMLResponse(homepage)
 
     return app
-
-
-_NO_UI_HTML = (
-    "<!doctype html><html><head><title>mastodon_mock</title></head>"
-    "<body><h1>mastodon_mock</h1><p>Admin UI not built. Run <code>make ui</code>.</p>"
-    "</body></html>"
-)

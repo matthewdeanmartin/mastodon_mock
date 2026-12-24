@@ -3,7 +3,7 @@
   "info": {
     "title": "Mastodon API",
     "version": "5.0.0",
-    "description": "Unofficial documentation for the Mastodon API. Generated with [mastodon-openapi](https://github.com/abraham/mastodon-openapi) from [55c6231](https://github.com/mastodon/documentation/commit/55c62319e6b9ca2b116385b18568411422c45e26). Targets [supported](https://github.com/mastodon/mastodon/security/policy#supported-versions) Mastodon versions.",
+    "description": "Unofficial documentation for the Mastodon API. Generated with [mastodon-openapi](https://github.com/abraham/mastodon-openapi) from [53d3c56](https://github.com/mastodon/documentation/commit/53d3c565fdb952e45ff9bc2e811ca3493ab2104c). Targets [supported](https://github.com/mastodon/mastodon/security/policy#supported-versions) Mastodon versions.",
     "contact": {
       "name": "Abraham Williams",
       "email": "hi@abrah.am"
@@ -6104,18 +6104,26 @@
                     "description": "A name for your application"
                   },
                   "redirect_uris": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uri"
-                    },
-                    "description": "Where the user should be redirected after authorization. To display the authorization code to the user instead of redirecting to a web page, use `urn:ietf:wg:oauth:2.0:oob` in this parameter."
+                    "description": "Where the user should be redirected after authorization. To display the authorization code to the user instead of redirecting to a web page, use `urn:ietf:wg:oauth:2.0:oob` in this parameter.",
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uri"
+                        }
+                      }
+                    ]
                   },
                   "scopes": {
                     "type": "string",
-                    "format": "scopes",
                     "description": "Space separated list of scopes. If none is provided, defaults to `read`. See [OAuth Scopes] for a list of possible scopes.",
-                    "default": "read"
+                    "default": "read",
+                    "format": "scopes"
                   },
                   "website": {
                     "type": "string",
@@ -20487,10 +20495,17 @@
             "in": "query",
             "description": "List of requested [OAuth scopes], separated by spaces (or by pluses, if using query parameters). Must be a subset of `scopes` declared during app registration. If not provided, defaults to `read`.",
             "schema": {
-              "type": "string",
+              "type": "array",
               "description": "List of requested [OAuth scopes], separated by spaces (or by pluses, if using query parameters). Must be a subset of `scopes` declared during app registration. If not provided, defaults to `read`.",
-              "default": "read"
-            }
+              "items": {
+                "$ref": "#/components/schemas/OAuthScope"
+              },
+              "default": [
+                "read"
+              ]
+            },
+            "style": "spaceDelimited",
+            "explode": false
           },
           {
             "name": "state",
@@ -20829,7 +20844,8 @@
                   "scope": {
                     "type": "string",
                     "description": "When `grant_type` is set to `client_credentials`, the list of requested OAuth scopes, separated by spaces (or pluses, if using query parameters). Must be a subset of the scopes requested at the time the application was created. If omitted, it defaults to `read`. Has no effect when `grant_type` is `authorization_code`.",
-                    "default": "read"
+                    "default": "read",
+                    "format": "scopes"
                   }
                 },
                 "required": [
@@ -33111,6 +33127,13 @@
             "description": "An extra attribute that contains source values to be used with API methods that [verify credentials](https://docs.joinmastodon.org/methods/accounts/#verify_credentials) and [update credentials](https://docs.joinmastodon.org/methods/accounts/#update_credentials).",
             "type": "object",
             "properties": {
+              "attribution_domains": {
+                "description": "Domains of websites allowed to credit the account.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "fields": {
                 "description": "Metadata about the account.",
                 "type": "array",
@@ -33138,16 +33161,6 @@
               "sensitive": {
                 "description": "Whether new statuses should be marked sensitive by default.",
                 "type": "boolean"
-              },
-              "attribution_domains": {
-                "description": "Domains of websites allowed to credit the account.",
-                "type": [
-                  "array",
-                  "null"
-                ],
-                "items": {
-                  "type": "string"
-                }
               },
               "discoverable": {
                 "description": "Whether the account has opted into discovery features such as the profile directory.",
@@ -33188,6 +33201,7 @@
               }
             },
             "required": [
+              "attribution_domains",
               "fields",
               "follow_requests_count",
               "indexable",
@@ -35146,11 +35160,6 @@
             "description": "The scopes for the application. This is the registered `scopes` string split on whitespace.",
             "$ref": "#/components/schemas/OAuthScopes"
           },
-          "vapid_key": {
-            "description": "Used for Push Streaming API. Returned with [POST /api/v1/apps](https://docs.joinmastodon.org/methods/apps/#create). Equivalent to [WebPushSubscription#server_key](https://docs.joinmastodon.org/entities/WebPushSubscription/#server_key) and [Instance#vapid_public_key](https://docs.joinmastodon.org/entities/Instance/#vapid_public_key)",
-            "deprecated": true,
-            "type": "string"
-          },
           "website": {
             "description": "The website associated with the application.",
             "type": [
@@ -35165,8 +35174,7 @@
           "name",
           "redirect_uri",
           "redirect_uris",
-          "scopes",
-          "vapid_key"
+          "scopes"
         ],
         "externalDocs": {
           "url": "https://docs.joinmastodon.org/entities/Application/#attributes",
@@ -35200,6 +35208,10 @@
             "description": "Client secret key, to be used for obtaining OAuth tokens.",
             "type": "string"
           },
+          "client_secret_expires_at": {
+            "description": "When the client secret key will expire. Presently this always returns `0` indicating that OAuth Clients do not expire.",
+            "type": "integer"
+          },
           "id": {
             "description": "The numeric ID of the application.",
             "type": "string"
@@ -35225,18 +35237,6 @@
             "description": "The scopes for the application. This is the registered `scopes` string split on whitespace.",
             "$ref": "#/components/schemas/OAuthScopes"
           },
-          "vapid_key": {
-            "description": "Used for Push Streaming API. Returned with [POST /api/v1/apps](https://docs.joinmastodon.org/methods/apps/#create). Equivalent to [WebPushSubscription#server_key](https://docs.joinmastodon.org/entities/WebPushSubscription/#server_key) and [Instance#vapid_public_key](https://docs.joinmastodon.org/entities/Instance/#vapid_public_key)",
-            "deprecated": true,
-            "type": "string"
-          },
-          "client_secret_expires_at": {
-            "description": "When the client secret key will expire. Presently this always returns `0` indicating that OAuth Clients do not expire.",
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
           "website": {
             "description": "The website associated with the application.",
             "type": [
@@ -35249,12 +35249,12 @@
         "required": [
           "client_id",
           "client_secret",
+          "client_secret_expires_at",
           "id",
           "name",
           "redirect_uri",
           "redirect_uris",
-          "scopes",
-          "vapid_key"
+          "scopes"
         ],
         "externalDocs": {
           "url": "https://docs.joinmastodon.org/entities/Application/#attributes",
@@ -36331,10 +36331,18 @@
                   "max_pinned_statuses"
                 ]
               },
+              "limited_federation": {
+                "description": "Whether federation is limited to explicitly allowed domains.",
+                "type": "boolean"
+              },
               "media_attachments": {
                 "description": "Hints for which attachments will be accepted.",
                 "type": "object",
                 "properties": {
+                  "description_limit": {
+                    "description": "The maximum size of a description, in characters.",
+                    "type": "integer"
+                  },
                   "image_matrix_limit": {
                     "description": "The maximum number of pixels (width times height) for image uploads.",
                     "type": "integer"
@@ -36361,16 +36369,10 @@
                   "video_size_limit": {
                     "description": "The maximum size of any uploaded video, in bytes.",
                     "type": "integer"
-                  },
-                  "description_limit": {
-                    "description": "The maximum size of a description, in characters.",
-                    "type": [
-                      "integer",
-                      "null"
-                    ]
                   }
                 },
                 "required": [
+                  "description_limit",
                   "image_matrix_limit",
                   "image_size_limit",
                   "supported_mime_types",
@@ -36449,10 +36451,7 @@
                 "properties": {
                   "about": {
                     "description": "The URL of the server's about page.",
-                    "type": [
-                      "string",
-                      "null"
-                    ],
+                    "type": "string",
                     "format": "uri"
                   },
                   "privacy_policy": {
@@ -36487,7 +36486,10 @@
                     ],
                     "format": "uri"
                   }
-                }
+                },
+                "required": [
+                  "about"
+                ]
               },
               "collections": {
                 "description": "Limits related to collections.",
@@ -36518,13 +36520,6 @@
                     ]
                   }
                 }
-              },
-              "limited_federation": {
-                "description": "Whether federation is limited to explicitly allowed domains.",
-                "type": [
-                  "boolean",
-                  "null"
-                ]
               },
               "timelines_access": {
                 "description": "Access restrictions on different timelines.",
@@ -36648,6 +36643,7 @@
             },
             "required": [
               "accounts",
+              "limited_federation",
               "media_attachments",
               "polls",
               "statuses",
@@ -36855,7 +36851,7 @@
           "wrapstodon": {
             "description": "The current Wrapstodon ([Annual report](https://docs.joinmastodon.org/methods/annual_reports/) campaign identifier (year), if any.",
             "type": [
-              "string",
+              "integer",
               "null"
             ]
           }
@@ -39095,16 +39091,14 @@
           },
           "translations": {
             "description": "Available translations for this rule's `text` and `hint`, as a Hash where keys are locale codes and values are hashes with `text` and `hint` keys.",
-            "type": [
-              "object",
-              "null"
-            ]
+            "type": "object"
           }
         },
         "required": [
           "hint",
           "id",
-          "text"
+          "text",
+          "translations"
         ],
         "externalDocs": {
           "url": "https://docs.joinmastodon.org/entities/Rule/#attributes",
@@ -41014,17 +41008,15 @@
           },
           "standard": {
             "description": "If the push messages follow the standardized specifications (RFC8030+RFC8291+RFC8292). Else they follow a legacy version of the specifications (4th draft of RFC8291 and 1st draft of RFC8292).",
-            "type": [
-              "boolean",
-              "null"
-            ]
+            "type": "boolean"
           }
         },
         "required": [
           "alerts",
           "endpoint",
           "id",
-          "server_key"
+          "server_key",
+          "standard"
         ],
         "externalDocs": {
           "url": "https://docs.joinmastodon.org/entities/WebPushSubscription/#attributes",

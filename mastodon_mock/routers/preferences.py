@@ -11,7 +11,6 @@ from mastodon_mock.db.models import Marker, utcnow
 from mastodon_mock.deps import Config, DbSession, RequiredAccount
 from mastodon_mock.routers.helpers import array_query
 from mastodon_mock.serializers.misc import serialize_marker, serialize_preferences
-
 from mastodon_mock.services import home_display_preferences
 from mastodon_mock.versioning import api_version_for
 

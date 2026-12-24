@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mastodon Mock · A local Mastodon API for development and testing</title>
+    <meta
+      name="description"
+      content="Run a stateful Mastodon REST API on localhost. Seed a community, test your client and review reports in Mock Console."
+    />
+    <link rel="stylesheet" href="_product/style.css" />
+    <link rel="icon" href="_product/mammoth.svg" />
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="logo" href="#"
+        ><img src="_product/mammoth.svg" width="45" height="45" alt="" />Mastodon Mock</a
+      >
+      <nav>
+        <a href="#console">Mock Console</a><a href="https://mastodon-mock.readthedocs.io/en/latest/">Docs ↗</a
+        ><a href="https://github.com/matthewdeanmartin/mastodon_mock">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero wrap">
+        <div>
+          <span class="eyebrow"><i></i> Local Mastodon REST API</span>
+          <h1>Build against Mastodon.<br /><em>Break things locally.</em></h1>
+          <p>
+            Give your client a social network of its own. Post, follow, and moderate over real HTTP without
+            touching a live instance.
+          </p>
+          <div class="actions">
+            <a class="button" href="#start">Run the demo ↓</a
+            ><a class="button light" href="https://mastodon-mock.readthedocs.io/en/latest/"
+              >Read the docs ↗</a
+            >
+          </div>
+        </div>
+        <img
+          class="art"
+          src="_product/mammoth.svg"
+          alt="A purple woolly mammoth with a terminal prompt on its ear"
+          width="500"
+          height="500"
+        />
+      </section>
+      <section class="start wrap" id="start">
+        <div>
+          <h2>Start a local community</h2>
+          <p>
+            One command with <a href="https://docs.astral.sh/uv/">uv</a>. Four accounts, a populated timeline,
+            and a fresh start on every restart.
+          </p>
+        </div>
+        <div>
+          <div class="command">
+            <code>uvx mastodon_mock serve --in-memory --demo</code
+            ><button type="button" aria-live="polite">Copy</button>
+          </div>
+          <p><a href="{{console_url}}">{{console_label}} ↗</a></p>
+        </div>
+      </section>
+      <section id="console">
+        <div class="wrap">
+          <span class="eyebrow">Inside the bundle</span>
+          <h2>Meet Mock Console</h2>
+          <p class="lead">
+            See both sides of a report. Switch between a regular account and an administrator in the built-in
+            web client.
+          </p>
+          <div class="showcase">
+            <div class="steps">
+              <button aria-pressed="false" data-view="home">
+                <b>01 &nbsp; Explore the feed</b>Choose Mock Login and sign in as Grace. Open a thread or post
+                a reply.
+              </button>
+              <button aria-pressed="true" data-view="reports">
+                <b>02 &nbsp; Review reports</b>Sign in as Ada, the demo admin. Inspect reports and resolve
+                cases.
+              </button>
+              <button aria-pressed="false" data-view="accounts">
+                <b>03 &nbsp; Manage accounts</b>Look up a user, try a moderation action, and check what your
+                client sees.
+              </button>
+              <a class="button" href="{{console_url}}">{{console_label}}</a>
+            </div>
+            <a class="screen" href="_product/reports.png" aria-label="View full screenshot"
+              ><img
+                src="_product/reports.png"
+                alt="Mock Console showing open reports"
+                width="740"
+                height="510"
+                loading="lazy"
+            /></a>
+          </div>
+          <p id="build">
+            Running from source? Build the console with <code>uv run make ui</code> and restart the server.
+            <a href="https://mastodon-mock.readthedocs.io/en/latest/usage/admin-ui/">Console guide ↗</a>
+          </p>
+        </div>
+      </section>
+      <section class="wrap testing">
+        <span class="eyebrow">From a laptop to CI</span>
+        <h2>Test what happens next.</h2>
+        <div class="features">
+          <article>
+            <h3>Stateful by default</h3>
+            <p>
+              Post a status, fetch a timeline, then delete the post. Each request sees the effects of the
+              last. Keep SQLite in memory or save it to disk.
+            </p>
+            <a href="https://mastodon-mock.readthedocs.io/en/latest/usage/data-generation/"
+              >Generate test data →</a
+            >
+          </article>
+          <article>
+            <h3>Repeatable tests</h3>
+            <p>
+              Use pytest fixtures, a decorator, or a context manager to isolate scenarios. Point any HTTP
+              client at the server, including Mastodon.py.
+            </p>
+            <a href="https://mastodon-mock.readthedocs.io/en/latest/usage/writing-tests/">Write a test →</a>
+          </article>
+          <article>
+            <h3>Know the limits</h3>
+            <p>
+              Exercise Mastodon 5 and 4.x client workflows with OpenAPI contract checks. Federation and real
+              push delivery are outside the mock.
+            </p>
+            <a href="https://mastodon-mock.readthedocs.io/en/latest/reference/coverage/"
+              >Check API coverage →</a
+            >
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <strong>Mastodon Mock</strong><span>MIT licensed · For local testing only</span>
+        <nav>
+          <a href="https://pypi.org/project/mastodon-mock/">PyPI</a
+          ><a href="https://mastodon-mock.readthedocs.io/en/latest/usage/deploying/">Docker</a
+          ><a href="https://github.com/matthewdeanmartin/mawkingbird">Mawkingbird ↗</a>
+        </nav>
+      </div>
+    </footer>
+    <script src="_product/page.js"></script>
+  </body>
+</html>

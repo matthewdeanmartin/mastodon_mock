@@ -268,8 +268,10 @@ def list_collections(
         raise HTTPException(403, "This action is not allowed")
     if viewer and blocked(db, target.id, viewer.id):
         return {"collections": []}
-    query = select(Collection).join(Account, Collection.account_id == Account.id).where(
-        Account.suspended.is_(False), Account.requested_deletion_at.is_(None)
+    query = (
+        select(Collection)
+        .join(Account, Collection.account_id == Account.id)
+        .where(Account.suspended.is_(False), Account.requested_deletion_at.is_(None))
     )
     if membership:
         query = query.where(

@@ -63,7 +63,7 @@ export class Login implements OnInit {
 
   // --- Full OAuth flow ---
   protected showOAuth = signal(false);
-  protected appName = signal('mastodon_mock UI');
+  protected appName = signal('Mock Console');
   protected oauthWorking = signal(false);
   protected oauthError = signal<string | null>(null);
 

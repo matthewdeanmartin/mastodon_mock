@@ -11,7 +11,6 @@ routers can call them unconditionally.
 
 from __future__ import annotations
 
-
 from fastapi import FastAPI
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -32,11 +31,10 @@ from mastodon_mock.streaming import (
     get_bus,
     hashtag_channel,
     list_channel,
-    publish,
     notification_channel,
+    publish,
     user_channel,
 )
-
 from mastodon_mock.versioning import api_version_for
 
 # Visibilities that reach a follower's home timeline.

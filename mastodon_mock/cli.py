@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import json
 import os
 import sys
 from pathlib import Path
 
-import orjson
 import uvicorn
 
 from mastodon_mock.__about__ import __version__
@@ -233,7 +233,7 @@ def _gen_data(args: argparse.Namespace) -> None:
 
     if args.json:
         # pylint: disable=no-member
-        print(orjson.dumps(report.to_dict(), option=orjson.OPT_INDENT_2).decode())
+        print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
         return
     print(f"\nGenerated in {report.total_seconds:.2f}s ({report.rows_per_second:,.0f} rows/s):")
     print(f"  accounts:      {report.accounts:>10,}")

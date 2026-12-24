@@ -1,14 +1,9 @@
-"""Smoke tests for the bundled admin panel / client UI served at /_ui/.
-
-The UI is built into ``mastodon_mock/_ui_dist`` by the Angular build (``make ui`` or the
-packaging hook). When it has not been built (e.g. a fresh checkout in CI before the UI
-step runs), ``GET /`` falls back to a minimal HTML stub instead of redirecting into the
-SPA. These tests assert both branches so they pass either way. See docs/usage/admin-ui.md.
-"""
+"""Smoke tests for the product page and bundled Mock Console."""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,24 +21,22 @@ def client() -> Iterator[TestClient]:
         yield test_client
 
 
-@pytest.mark.skipif(not UI_BUILT, reason="UI not built (run `make ui`)")
-def test_root_redirects_to_ui(client: TestClient) -> None:
-    """``GET /`` always behaves like a browser landing page: redirect into the SPA.
-
-    Real Mastodon serves HTML at ``/``, not a JSON identity blob, so we match that
-    regardless of the client's Accept header (TestClient defaults to ``*/*``).
-    """
-    resp = client.get("/", follow_redirects=False)
-    assert resp.status_code in (307, 308)
-    assert resp.headers["location"] == "/_ui/"
-
-
-@pytest.mark.skipif(UI_BUILT, reason="only exercises the no-UI fallback")
-def test_root_html_stub_when_ui_not_built(client: TestClient) -> None:
-    """When the SPA hasn't been built, ``GET /`` still serves HTML, not JSON."""
-    resp = client.get("/")
-    assert resp.status_code == 200
-    assert "text/html" in resp.headers["content-type"]
+@pytest.mark.parametrize("built", [True, False])
+def test_homepage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, built: bool) -> None:
+    """Serve HTML with working assets and only advertise an available console."""
+    monkeypatch.setattr("mastodon_mock.ui._UI_DIR", tmp_path)
+    if built:
+        (tmp_path / "index.html").write_text("Console", encoding="utf-8")
+    with TestClient(create_app()) as browser:
+        page = browser.get("/", follow_redirects=False)
+        assert page.status_code == 200
+        assert "text/html" in page.headers["content-type"]
+        assert "Mock Console" in page.text
+        assert ('href="/_ui/"' in page.text) == built
+        assert ('href="#build"' in page.text) != built
+        assert browser.get("/about").text == page.text
+        assert browser.get("/_product/style.css").is_success
+        assert browser.get("/_product/reports.png").is_success
 
 
 @pytest.mark.skipif(not UI_BUILT, reason="UI not built (run `make ui`)")

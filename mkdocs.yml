@@ -1,6 +1,7 @@
 ---
 site_name: mastodon_mock
-site_url: https://mastodon_mock.readthedocs.io/
+site_url: https://mastodon-mock.readthedocs.io/en/latest/
+hooks: [scripts/product_page.py]
 site_author: Matthew Martin <matthewdeanmartin@gmail.com>
 site_description: Stateful in-memory/SQLite mock of the Mastodon REST API for testing
   Mastodon clients
@@ -27,7 +28,7 @@ nav:
           - HTTPS and Real Mastodon Clients: usage/https-and-real-clients.md
           - Writing Tests: usage/writing-tests.md
           - Data Generation: usage/data-generation.md
-          - Admin UI and API: usage/admin-ui.md
+          - Mock Console and Admin API: usage/admin-ui.md
           - Deploying and Publishing: usage/deploying.md
       - Reference:
           - What Is and Isn't Mocked: reference/coverage.md

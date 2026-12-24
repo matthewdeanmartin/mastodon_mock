@@ -27,8 +27,8 @@ from mastodon_mock.streaming import (
     get_bus,
     hashtag_channel,
     list_channel,
-    sse_format,
     notification_channel,
+    sse_format,
     user_channel,
     ws_format,
 )

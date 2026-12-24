@@ -22,6 +22,7 @@ def test_signup_through_oauth(approval: bool) -> None:
         callback = "https://client.example/callback"
         app = client.post("/api/v1/apps", json={"client_name": "client", "redirect_uris": callback}).json()
         assert "vapid_key" not in app
+        assert app["client_secret_expires_at"] == 0
         assert client.get("/api/v2/instance").json()["configuration"]["vapid"]["public_key"]
         metadata = client.get("/.well-known/oauth-authorization-server").json()
         assert "create" in metadata["prompt_values_supported"]
@@ -168,3 +169,17 @@ def test_disabled_registration_and_announcement_reactions() -> None:
         url = "/api/v1/announcements/1/reactions/wave"
         assert client.put(url).status_code == 400
         assert client.delete(url).status_code == 400
+
+
+def test_preview_response_fields() -> None:
+    """Exercise the December 5.0 response requirements with populated rules and push data."""
+    config = MastodonMockConfig(rules=["Be kind"])
+    with TestClient(create_app(config), headers={"Authorization": "Bearer mock_token"}) as client:
+        instance = client.get("/api/v2/instance").json()
+        assert instance["configuration"]["media_attachments"]["description_limit"] == 10_000
+        assert instance["configuration"]["urls"]["about"].endswith("/about")
+        assert instance["rules"] == client.get("/api/v1/instance/rules").json()
+        assert instance["rules"][0]["translations"] == {}
+        assert client.get("/api/v1/accounts/verify_credentials").json()["source"]["attribution_domains"] == []
+        subscription = client.post("/api/v1/push/subscription", data={"subscription[endpoint]": "https://example.org"})
+        assert subscription.json()["standard"] is False

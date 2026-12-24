@@ -17,7 +17,6 @@ from mastodon_mock.serializers.common import (
     profile_url,
     sid,
 )
-
 from mastodon_mock.versioning import api_version_for
 
 if TYPE_CHECKING:
@@ -179,6 +178,7 @@ def serialize_account(
             or 0
         )
         data["source"] = {
+            "attribution_domains": [],
             "privacy": account.default_privacy,
             "sensitive": account.default_sensitive,
             "language": account.default_language,
