@@ -10,10 +10,17 @@ import sys
 from pathlib import Path
 
 import uvicorn
+from fastapi import FastAPI
 
 from mastodon_mock.__about__ import __version__
-from mastodon_mock.app import create_app
 from mastodon_mock.config import PRESETS, MastodonMockConfig, SampleDataConfig, demo_config
+
+
+def create_app(config: MastodonMockConfig | None = None) -> FastAPI:
+    """Load the Mastodon implementation only when selected."""
+    from mastodon_mock import app
+
+    return app.create_app(config)
 
 
 def _silence_proactor_connection_reset() -> None:
@@ -50,6 +57,9 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="command")
 
     serve = sub.add_parser("serve", help="Run the mock HTTP server")
+    serve.add_argument("--backend", choices=["mastodon", "gotosocial"], default="mastodon")
+    serve.add_argument("--account-domain", help="GoToSocial account domain, if different from the server")
+    serve.add_argument("--database", help="GoToSocial SQLite file (defaults to in-memory)")
     serve.add_argument("--config", default=None, help="Path to a .mastodon_mock.toml config file")
     serve.add_argument("--host", default=None, help="Host to bind (overrides $HOST and config)")
     serve.add_argument("--port", type=int, default=None, help="Port to bind (overrides $PORT and config)")
@@ -125,6 +135,26 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     if args.command == "serve":
+        if args.backend == "gotosocial":
+            if args.config or (args.database and args.in_memory):
+                parser.error("GoToSocial accepts --database or --in-memory and does not use Mastodon --config")
+            from mastodon_mock.backends import gotosocial
+
+            host = args.host or os.environ.get("HOST") or "127.0.0.1"
+            port = args.port or _env_port() or 3001
+            public = "localhost" if host in ("127.0.0.1", "0.0.0.0", "::") else host  # nosec B104
+            domain = args.domain or (f"[{public}]:{port}" if ":" in public else f"{public}:{port}")
+            scheme = "https" if args.ssl_certfile else "http"
+            config = gotosocial.Config(
+                origin=f"{scheme}://{domain}",
+                account_domain=args.account_domain or "",
+                database=args.database or ":memory:",
+                demo=args.demo,
+            )
+            _listen(gotosocial.create_app(config), args, host, port)
+            return
+        if args.database or args.account_domain:
+            parser.error("--database and --account-domain on serve require --backend gotosocial")
         _serve(args)
     elif args.command == "db":
         _db(args)
@@ -175,7 +205,11 @@ def _serve(args: argparse.Namespace) -> None:
         config.domain = f"{display_host}:{port}"
     if config.url_scheme is None:
         config.url_scheme = "https" if getattr(args, "ssl_certfile", None) else "http"
-    app = create_app(config)
+    _listen(create_app(config), args, host, port)
+
+
+def _listen(app: FastAPI, args: argparse.Namespace, host: str, port: int) -> None:
+    """Run one selected ASGI application with the requested transport."""
     _silence_proactor_connection_reset()
     uvicorn.run(
         app,

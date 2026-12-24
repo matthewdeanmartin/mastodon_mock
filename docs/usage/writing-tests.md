@@ -5,6 +5,14 @@ built on Mastodon.py) who want a fast, deterministic Mastodon to point it at. Fo
 mock works internally, see [How It Works](../overview/how-it-works.md); for the exact
 endpoint coverage, see [What Is and Isn't Mocked](../reference/coverage.md).
 
+## Test the same client on two servers
+
+Use `MockServer()` for Mastodon and `MockServer(backend="gotosocial")` for
+GoToSocial. Both provide `server.client("alice")` and `server.client("bob")`.
+Each backend has its own tokens and database. The
+[parameterized pytest example](gotosocial.md#one-test-two-servers) runs the same
+reply workflow on both and lets pytest report failures separately.
+
 ## The core idea
 
 You run the mock as a real HTTP server on a local port, then create one or more

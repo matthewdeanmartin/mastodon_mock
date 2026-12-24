@@ -18,6 +18,7 @@ network tests, rate limits, public test posts, or hand-written response mocks.
 Highlights:
 
 - Real Mastodon-shaped HTTP API, tested against [Mastodon.py](https://github.com/halcy/Mastodon.py).
+- Test [GoToSocial compatibility](https://mastodon-mock.readthedocs.io/en/latest/usage/gotosocial/) with `mastodon_mock serve --backend gotosocial --demo` (experimental).
 - Fast disposable SQLite state, with deterministic seed data and reset support.
 - Pytest fixtures, a context manager, and decorator sugar for zero-boilerplate tests.
 - Bulk sample-data generation for demos, UI work, and performance checks.

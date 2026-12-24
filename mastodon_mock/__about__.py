@@ -24,6 +24,7 @@ __requires_python__ = ">=3.11"
 __status__ = "5 - Production/Stable"
 __dependencies__ = [
     "fastapi>=0.115.0",
+    "markdown-it-py>=3.0.0",
     "uvicorn[standard]>=0.30.0; python_version < '3.15'",
     "uvicorn>=0.30.0; python_version >= '3.15'",
     "websockets>=13.0",

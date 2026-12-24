@@ -45,6 +45,8 @@ def _tune_sqlite_connection(engine: Engine) -> None:
     def _set_pragmas(dbapi_conn: Any, _record: Any) -> None:
         cursor = dbapi_conn.cursor()
         try:
+            if cursor.execute("PRAGMA application_id").fetchone()[0] == 0x475453:
+                raise ValueError("Cannot open a GoToSocial mock database with the Mastodon backend")
             cursor.execute("PRAGMA journal_mode = WAL")
             cursor.execute("PRAGMA busy_timeout = 5000")
             cursor.execute("PRAGMA synchronous = NORMAL")

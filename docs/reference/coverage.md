@@ -5,6 +5,9 @@ know — before you assert on something — whether you're testing real behaviou
 placeholder. Browse `/docs` on a running server for its endpoint schemas;
 see [OpenAPI maintenance](../extending/openapi-sync.md) for contract comparisons.
 
+For the experimental GoToSocial backend, see its separate
+[coverage and limitations](../usage/gotosocial.md#scope-of-the-experiment).
+
 ## Mastodon 5.0 client compatibility
 
 The default instance reports `5.0.0` and API level 12. Set `mocked_version` to

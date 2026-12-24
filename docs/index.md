@@ -12,6 +12,9 @@ and drive OAuth paths against a fast, deterministic, side-effect-free target. It
 intended for testing and local development where talking to a live Mastodon instance is
 slow, flaky, or undesirable.
 
+For clients that also support [GoToSocial](usage/gotosocial.md), run the same
+workflow against both backends and compare the results.
+
 ## Why it exists
 
 A test suite for Mastodon client code shouldn't have to choose between mocking every HTTP

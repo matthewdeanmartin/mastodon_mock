@@ -14,9 +14,9 @@ import contextlib
 import logging
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import TracebackType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from mastodon_mock.config import (
     DatabaseConfig,
@@ -61,6 +61,7 @@ class MockServer:
         *,
         config: MastodonMockConfig | None = None,
         seed: SeedConfig | None = None,
+        backend: Literal["mastodon", "gotosocial"] = "mastodon",
         host: str = "127.0.0.1",
         startup_timeout: float = 10.0,
         shutdown_timeout: float = 5.0,
@@ -70,6 +71,7 @@ class MockServer:
 
         Args:
             config: A full config. Mutually exclusive with ``seed``.
+            backend: Select a server implementation. GoToSocial owns its own fixtures.
             seed: A seed to drop into the default in-memory config. Ignored if
                 ``config`` is given.
             host: Interface to bind. Defaults to loopback.
@@ -82,7 +84,12 @@ class MockServer:
         """
         if config is not None and seed is not None:
             raise ValueError("Pass either `config` or `seed`, not both.")
-        self._config = config if config is not None else _default_config(seed)
+        if backend not in ("mastodon", "gotosocial"):
+            raise ValueError(f"Unknown backend {backend!r}")
+        if backend == "gotosocial" and (config is not None or seed is not None):
+            raise ValueError("GoToSocial cannot use Mastodon config or seed data")
+        self.backend = backend
+        self._config = (config or _default_config(seed)) if backend == "mastodon" else None
         self._host = host
         self._startup_timeout = startup_timeout
         self._shutdown_timeout = shutdown_timeout
@@ -112,9 +119,14 @@ class MockServer:
 
         import uvicorn  # lazy: keep import cost off server-only users
 
-        from mastodon_mock.app import create_app
+        if self.backend == "gotosocial":
+            from mastodon_mock.backends import gotosocial
 
-        app = create_app(self._config)
+            app = gotosocial.create_app()
+        else:
+            from mastodon_mock.app import create_app
+
+            app = create_app(self.config)
         # port=0 lets the OS assign a free port; we read it back from the bound
         # socket after startup, avoiding the bind-close-rebind TOCTOU race.
         server = uvicorn.Server(uvicorn.Config(app, host=self._host, port=0, log_level=self._log_level))
@@ -133,6 +145,8 @@ class MockServer:
             raise TimeoutError(f"mock server did not start within {self._startup_timeout:g}s")
 
         self._port = _read_back_port(server, self._host)
+        if self.backend == "gotosocial":
+            app.state.config = replace(app.state.config, origin=self.base_url)
         self._server = server
         self._thread = thread
         return self
@@ -172,7 +186,9 @@ class MockServer:
 
     @property
     def config(self) -> MastodonMockConfig:
-        """The config the server was built with."""
+        """The Mastodon configuration, available for the Mastodon backend only."""
+        if self._config is None:
+            raise ValueError("GoToSocial does not use Mastodon configuration")
         return self._config
 
     @property
@@ -219,7 +235,11 @@ class MockServer:
 
     def _resolve_token(self, username: str | None) -> str:
         """Resolve a seeded username (or the default account) to its token."""
-        accounts = self._config.seed.accounts
+        if self.backend == "gotosocial":
+            from mastodon_mock.backends.gotosocial.storage import seeded_token
+
+            return seeded_token(username if username is not None else "alice")
+        accounts = self.config.seed.accounts
         if username is None:
             for account in accounts:
                 if account.access_token:

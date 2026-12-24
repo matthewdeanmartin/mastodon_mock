@@ -25,6 +25,7 @@ nav:
       - Installation: installation.md
       - Usage:
           - Quick Start: usage/quickstart.md
+          - GoToSocial: usage/gotosocial.md
           - HTTPS and Real Mastodon Clients: usage/https-and-real-clients.md
           - Writing Tests: usage/writing-tests.md
           - Data Generation: usage/data-generation.md

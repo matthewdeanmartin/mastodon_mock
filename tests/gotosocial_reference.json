@@ -1,0 +1,93 @@
+{
+  "release": "v0.22.6",
+  "commit": "bca68fa222c9940e3c1b66dc1e356fda8c058b35",
+  "status_keys": [
+    "account",
+    "application",
+    "bookmarked",
+    "card",
+    "content",
+    "content_type",
+    "created_at",
+    "edited_at",
+    "emojis",
+    "favourited",
+    "favourites_count",
+    "id",
+    "in_reply_to_account_id",
+    "in_reply_to_id",
+    "interaction_policy",
+    "language",
+    "local_only",
+    "media_attachments",
+    "mentions",
+    "muted",
+    "pinned",
+    "poll",
+    "reblog",
+    "reblogged",
+    "reblogs_count",
+    "replies_count",
+    "sensitive",
+    "spoiler_text",
+    "tags",
+    "text",
+    "uri",
+    "url",
+    "visibility"
+  ],
+  "content": "<p><strong>Local</strong></p>",
+  "policy": {
+    "can_favourite": {
+      "automatic_approval": [
+        "public",
+        "me"
+      ],
+      "manual_approval": []
+    },
+    "can_reply": {
+      "automatic_approval": [
+        "public",
+        "me"
+      ],
+      "manual_approval": []
+    },
+    "can_reblog": {
+      "automatic_approval": [
+        "public",
+        "me"
+      ],
+      "manual_approval": []
+    }
+  },
+  "errors": {
+    "anonymous": [
+      401,
+      "Unauthorized: token not supplied"
+    ],
+    "invalid": [
+      401,
+      "Unauthorized: token not supplied"
+    ],
+    "insufficient": [
+      403,
+      "Forbidden: token has insufficient scope permission"
+    ],
+    "bad_limit": [
+      400,
+      "Bad Request: bad integer limit value"
+    ],
+    "missing": [
+      404,
+      "Not Found: target status not found"
+    ],
+    "empty": [
+      400,
+      "Bad Request: status contains no text, media or poll"
+    ],
+    "visibility": [
+      422,
+      "Unprocessable Entity: processVisibility: invalid visibility"
+    ]
+  }
+}

@@ -2483,6 +2483,7 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "markdown-it-py" },
     { name = "pydantic" },
     { name = "python-multipart" },
     { name = "sqlalchemy" },
@@ -2561,6 +2562,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.13.0" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "httpx2", marker = "extra == 'test'", specifier = ">=2.4.0" },
+    { name = "markdown-it-py", specifier = ">=3.0.0" },
     { name = "mastodon-py", marker = "extra == 'test'", specifier = ">=2.2.1" },
     { name = "pydantic", specifier = ">=2.0.0" },
     { name = "python-multipart", specifier = ">=0.0.9" },

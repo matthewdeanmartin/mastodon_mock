@@ -1,6 +1,26 @@
 # Supporting more Mastodon-compatible backends
 
-Decision proposal, 24 December 2026. No new backend ships with this change.
+## Implementation status, 24 December 2026
+
+The [experimental GoToSocial backend](../docs/usage/gotosocial.md) implements the
+first client workflows in this proposal. The initial source review below used
+the development branch. Implementation checks used the pinned release
+`v0.22.6` at `bca68fa222c9940e3c1b66dc1e356fda8c058b35`. The reference was
+built with the debug testrig and SQLite, running on loopback under Linux.
+The testrig identifies itself as `0.0.0-testrig`. The mock reports the release
+version so that client feature detection sees a realistic version.
+
+The same Mastodon.py client verified credentials, created a post and reply,
+read the thread and home timeline, and deleted both posts against that running
+reference and the mock. Registration, app grants and error cases were probed
+over HTTP. The mock's simplified authorization chooser and S256 checks are
+covered locally. A real interactive sign-in was not part of the comparison.
+
+The backend owns its SQLite schema and transaction lifecycle directly through
+`sqlite3`. It needs no ORM or Mastodon migrations. It reserves SQLite application
+ID `0x475453` and schema revision 1. Its offline contract currently consists of
+selected behavior and response shapes in `tests/gotosocial_reference.json`.
+Full Swagger drift automation and wider interoperability testing remain future work.
 
 ## Recommendation
 

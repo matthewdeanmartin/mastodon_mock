@@ -18,8 +18,20 @@ By default it binds `127.0.0.1:3000` with an in-memory SQLite database seeded wi
 
 Run `mastodon_mock --help` for the full reference.
 
-If the bundled UI is present, open `http://127.0.0.1:3000/_ui/` after the server starts.
-The UI can create dev users, seed sample data, browse timelines, and exercise admin flows.
+Open [the product page](http://127.0.0.1:3000/) or go straight to
+[Mock Console](admin-ui.md) at `/_ui/` to create users, browse timelines and review reports.
+
+## Try GoToSocial alongside Mastodon
+
+In a second terminal, start the experimental backend with 48 demo posts.
+
+```bash
+mastodon_mock serve --backend gotosocial --demo
+```
+
+Connect to `http://127.0.0.1:3001` with the token `gts_alice`. Follow the
+[GoToSocial guide](gotosocial.md) to test pagination, OAuth and account visibility.
+The examples and TOML settings below use the default Mastodon backend.
 
 ## Talk to it with Mastodon.py
 
