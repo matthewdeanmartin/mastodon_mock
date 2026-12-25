@@ -60,7 +60,7 @@ mastodon_mock = "mastodon_mock.testing.plugin"
 Repository = "https://github.com/matthewdeanmartin/mastodon_mock"
 Documentation = "https://mastodon-mock.readthedocs.io/en/latest/"
 Changelog = "https://github.com/matthewdeanmartin/mastodon_mock/blob/main/CHANGELOG.md"
-homepage = "https://github.com/matthewdeanmartin/mastodon_mock"
+homepage = "https://matthewdeanmartin.github.io/mastodon_mock/"
 issues = "https://github.com/matthewdeanmartin/mastodon_mock/issues/"
 
 [project.scripts]
