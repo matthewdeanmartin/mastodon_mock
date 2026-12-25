@@ -27,6 +27,14 @@ from mastodon_mock.serializers.notifications import serialize_notification
 
 router = APIRouter(tags=["notifications"])
 
+POLICY_FIELDS = (
+    "for_not_following",
+    "for_not_followers",
+    "for_new_accounts",
+    "for_private_mentions",
+    "for_limited_accounts",
+)
+
 
 def _filtered_query(
     account_id: int,
@@ -142,7 +150,7 @@ def grouped_unread_count(
 @router.get("/api/v2/notifications/policy")
 def notifications_policy(db: DbSession, account: RequiredAccount) -> dict[str, Any]:
     """The authenticated account's persisted notification policy."""
-    policy = _policy(db, account.id)
+    policy = db.scalar(select(NotificationPolicy).where(NotificationPolicy.account_id == account.id))
     pending_requests = (
         db.scalar(
             select(func.count()).select_from(NotificationRequest).where(NotificationRequest.account_id == account.id)
@@ -161,11 +169,7 @@ def notifications_policy(db: DbSession, account: RequiredAccount) -> dict[str, A
         or 0
     )
     return {
-        "for_not_following": policy.for_not_following,
-        "for_not_followers": policy.for_not_followers,
-        "for_new_accounts": policy.for_new_accounts,
-        "for_private_mentions": policy.for_private_mentions,
-        "for_limited_accounts": policy.for_limited_accounts,
+        **{field: getattr(policy, field) if policy is not None else "accept" for field in POLICY_FIELDS},
         "for_bots": "accept",
         "summary": {
             "pending_requests_count": min(pending_requests, 100),
@@ -182,20 +186,17 @@ async def update_notifications_policy(
     account: RequiredAccount,
 ) -> dict[str, Any]:
     """Persist notification filtering policy fields."""
-    policy = _policy(db, account.id)
     body = await read_body(request)
-    valid = {"accept", "filter", "drop"}
-    for field in (
-        "for_not_following",
-        "for_not_followers",
-        "for_new_accounts",
-        "for_private_mentions",
-        "for_limited_accounts",
-    ):
-        if field in body:
-            value = str(body[field])
-            if value not in valid:
-                raise HTTPException(status_code=422, detail=f"Invalid policy value for {field}")
+    changes = {field: str(body[field]) for field in POLICY_FIELDS if field in body}
+    for field, value in changes.items():
+        if value not in {"accept", "filter", "drop"}:
+            raise HTTPException(status_code=422, detail=f"Invalid policy value for {field}")
+    if changes:
+        policy = db.scalar(select(NotificationPolicy).where(NotificationPolicy.account_id == account.id))
+        if policy is None:
+            policy = NotificationPolicy(account_id=account.id)
+            db.add(policy)
+        for field, value in changes.items():
             setattr(policy, field, value)
     db.commit()
     return notifications_policy(db, account)
@@ -386,15 +387,6 @@ def _notif_or_404(db: DbSession, notification_id: str, account_id: int) -> Notif
     if notif is None or notif.account_id != account_id:
         raise HTTPException(status_code=404, detail="Record not found")
     return notif
-
-
-def _policy(db: DbSession, account_id: int) -> NotificationPolicy:
-    policy = db.scalar(select(NotificationPolicy).where(NotificationPolicy.account_id == account_id))
-    if policy is None:
-        policy = NotificationPolicy(account_id=account_id)
-        db.add(policy)
-        db.flush()
-    return policy
 
 
 def _request_or_404(db: DbSession, request_id: str, account_id: int) -> NotificationRequest:

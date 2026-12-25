@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Mastodon 5 responses now include missing fields for application secret expiry, account attribution domains, instance settings, rule translations, and push subscriptions.
+- Polling notification settings could cause concurrent requests to revoke a token, publish a post, or upload media to fail.
 
 ## [0.8.0] - 2026-11-29
 
