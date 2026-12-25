@@ -25,8 +25,7 @@ __status__ = "5 - Production/Stable"
 __dependencies__ = [
     "fastapi>=0.115.0",
     "markdown-it-py>=3.0.0",
-    "uvicorn[standard]>=0.30.0; python_version < '3.15'",
-    "uvicorn>=0.30.0; python_version >= '3.15'",
+    "uvicorn[standard]>=0.30.0",
     "websockets>=13.0",
     "sqlalchemy>=2.0.0",
     "alembic>=1.13.0",
