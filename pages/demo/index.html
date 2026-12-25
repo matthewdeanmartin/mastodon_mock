@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Moderation demo · Mastodon Mock</title>
+    <link rel="icon" href="../_product/mammoth.svg" />
+    <link rel="stylesheet" href="../_product/style.css" />
+    <link rel="stylesheet" href="demo.css" />
+    <script defer src="demo.js"></script>
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="logo" href="../"
+        ><img src="../_product/mammoth.svg" width="45" height="45" alt="" />Mastodon Mock</a
+      >
+      <nav>
+        <a href="../#console">Mock Console</a
+        ><a href="https://mastodon-mock.readthedocs.io/en/latest/">Docs ↗</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <span class="eyebrow"><i></i> Interactive demo</span>
+      <h1>Follow a report from start to finish.</h1>
+      <p class="lead">
+        Play all three roles in a browser simulation. Nothing leaves this tab. Refresh to start over.
+      </p>
+      <section class="workspace">
+        <div class="panel">
+          <span class="eyebrow" id="progress">Step 1 of 3</span>
+          <h2 id="title">Post as Alan</h2>
+          <form id="action">
+            <label for="message" id="prompt">Write a sample post</label>
+            <textarea id="message" maxlength="500" rows="4" required>
+Try my new puzzle app! Free codes in every reply.</textarea>
+            <div id="post" hidden>
+              <strong>Alan Turing · @alan</strong>
+              <p id="content"></p>
+            </div>
+            <p id="report" hidden>Grace reported this post as spam.</p>
+            <div class="actions">
+              <button class="button" id="next">Post to timeline</button>
+              <button class="button light" type="button" id="restart">Reset demo</button>
+            </div>
+          </form>
+          <noscript>Enable JavaScript to try the demo.</noscript>
+        </div>
+        <aside class="panel">
+          <span class="eyebrow">Simulated API requests</span>
+          <p id="empty">Your first request will appear here when you post.</p>
+          <ol aria-live="polite" id="requests"></ol>
+        </aside>
+      </section>
+      <p>
+        Ready to test over HTTP? <a href="../#start">Run the local server</a> or
+        <a href="https://mastodon-mock.readthedocs.io/en/latest/usage/admin-ui/"
+          >read the moderation guide ↗</a
+        >.
+      </p>
+    </main>
+  </body>
+</html>

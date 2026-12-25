@@ -1,6 +1,6 @@
 # Mastodon Mock
 
-[Product tour](https://mastodon-mock.readthedocs.io/en/latest/product/) · [Mock Console](usage/admin-ui.md)
+[Product page](https://matthewdeanmartin.github.io/mastodon_mock/) · [Interactive demo](https://matthewdeanmartin.github.io/mastodon_mock/demo/) · [Mock Console](usage/admin-ui.md)
 
 `mastodon_mock` is a stateful, in-process mock of the
 [Mastodon](https://docs.joinmastodon.org/api/) REST API. It runs a real

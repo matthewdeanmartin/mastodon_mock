@@ -240,6 +240,7 @@ def create_app(config: MastodonMockConfig | None = None) -> FastAPI:
     homepage = (product / "index.html").read_text(encoding="utf-8")
     console_url, console_label = ("/_ui/", "Open Mock Console") if ui_available else ("#build", "Build Mock Console")
     homepage = homepage.replace("{{console_url}}", console_url).replace("{{console_label}}", console_label)
+    homepage = homepage.replace("{{demo_url}}", "#start").replace("{{demo_label}}", "Run the demo ↓")
 
     @app.get("/")
     @app.get("/about", include_in_schema=False)

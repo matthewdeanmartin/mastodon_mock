@@ -1,6 +1,6 @@
 # Mastodon Mock
 
-[Product tour](https://mastodon-mock.readthedocs.io/en/latest/product/) · [Documentation](https://mastodon-mock.readthedocs.io/en/latest/) · [Mock Console](docs/usage/admin-ui.md)
+[Product page](https://matthewdeanmartin.github.io/mastodon_mock/) · [Demo](https://matthewdeanmartin.github.io/mastodon_mock/demo/) · [Documentation](https://mastodon-mock.readthedocs.io/en/latest/) · [Mock Console](docs/usage/admin-ui.md)
 
 [![PyPI version](https://badge.fury.io/py/mastodon_mock.svg)](https://badge.fury.io/py/mastodon_mock)
 [![CI](https://github.com/matthewdeanmartin/mastodon_mock/actions/workflows/build.yml/badge.svg)](https://github.com/matthewdeanmartin/mastodon_mock/actions/workflows/build.yml)

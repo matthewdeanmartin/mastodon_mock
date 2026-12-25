@@ -1,0 +1,79 @@
+main {
+  padding: 54px 0;
+}
+h1 {
+  font-size: clamp(36px, 4.6vw, 58px);
+  max-width: 18ch;
+}
+h2 {
+  font-size: 32px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+  margin: 32px 0;
+}
+.panel {
+  border-radius: 22px;
+  padding: clamp(20px, 3vw, 38px);
+  min-width: 0;
+  background: #eee9ff;
+}
+aside.panel {
+  background: #231846;
+  color: #fff;
+}
+aside .eyebrow,
+aside p {
+  color: #dfd8f7;
+}
+aside p,
+ol {
+  margin: 22px 0 0;
+}
+ol {
+  list-style: none;
+  padding: 0;
+}
+li {
+  padding: 15px 0;
+  border-top: 1px solid #574780;
+}
+code {
+  display: block;
+  color: #b9ffdb;
+  overflow-wrap: anywhere;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+#post,
+textarea {
+  width: 100%;
+  padding: 18px;
+  margin: 10px 0;
+  border: 1px solid #cfc6e5;
+  background: white;
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+}
+textarea {
+  resize: vertical;
+}
+#content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+}
+#report {
+  font-weight: 650;
+}
+button[hidden] {
+  display: none;
+}
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}

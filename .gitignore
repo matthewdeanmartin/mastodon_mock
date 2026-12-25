@@ -46,6 +46,7 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 htmlcov/
+/pages-dist/
 junit.xml
 
 # Type checking
