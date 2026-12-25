@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "tag": "v0.9.0",
+  "version": "0.9.0",
+  "base_sha": "0b074edaa0be15a8ee9e506be544701b1ea4ec22",
+  "component": "default",
+  "repository": "matthewdeanmartin/mastodon_mock",
+  "release_id": null,
+  "tag_sha": "",
+  "changelog": "CHANGELOG.md",
+  "version_files": [
+    "pyproject.toml",
+    "mastodon_mock/__about__.py",
+    "uv.lock"
+  ]
+}
