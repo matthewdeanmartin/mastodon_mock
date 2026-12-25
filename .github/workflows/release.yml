@@ -1,73 +1,23 @@
 ---
 name: Release
-concurrency: changelog
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
 on:
   release:
     types: [released]
 permissions:
   contents: read
 jobs:
-  bump:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    outputs:
-      version: ${{ steps.release.outputs.version }}
-      commit: ${{ steps.release.outputs.commit }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          ref: ${{ github.event.release.target_commitish }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Set up Python 3.14
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
-        with: {python-version: '3.14'}
-      - name: Set up uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
-        with:
-          enable-cache: false
-      - name: Sync dependencies
-        run: uv sync --frozen --group dev
-      - name: Configure git author
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-      - name: Bump, commit, push branch and open PR
-        id: release
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ github.event.release.tag_name }}
-          RELEASE_ID: ${{ github.event.release.id }}
-          BASE_BRANCH: ${{ github.event.release.target_commitish }}
-          REPO: ${{ github.repository }}
-        run: |
-          # One command does everything the bump job used to do in shell:
-          # bump changelog + version files, branch, [skip ci] commit,
-          # --force-with-lease push, and open the release PR. The [skip ci]
-          # decision follows [defaults].skip_ci (default true).
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git"
-          VERSION="${RELEASE_VERSION#v}"
-          # --json is a global flag, so it must precede the `release-bump`
-          # subcommand (argparse rejects it if placed after).
-          uv run --frozen kaclm --json release-bump \
-            --version "$VERSION" \
-            --base "$BASE_BRANCH" \
-            --release-id "$RELEASE_ID" \
-            --repository "$REPO" \
-            --open-pr \
-            --title "chore: release ${VERSION}" \
-            --body "Automated release PR for ${VERSION}. Merge once the PyPI publish succeeds." \
-            --yes > "$RUNNER_TEMP/release-bump.json"
-          jq -er '"version=\(.version)\ncommit=\(.commit_sha)"' "$RUNNER_TEMP/release-bump.json" >> "$GITHUB_OUTPUT"
   build:
     runs-on: ubuntu-latest
-    needs: bump
+    outputs:
+      commit: ${{ steps.verify.outputs.commit }}
+      version: ${{ steps.verify.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ needs.bump.outputs.commit }}
+          ref: refs/tags/${{ github.event.release.tag_name }}
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Python 3.14
@@ -89,21 +39,15 @@ jobs:
       # metadata it cannot parse (e.g. Metadata-Version 2.5 from hatchling),
       # which otherwise only surfaces after the release is already tagged.
       - name: Validate distribution metadata
-        run: uv run --with 'twine>=7' twine check --strict dist/*
-      - name: Verify dist version matches release
+        run: uv run --frozen --with 'twine>=7' twine check --strict dist/*
+      - name: Verify tag, source and distributions
+        id: verify
         env:
-          EXPECTED: ${{ needs.bump.outputs.version }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          WHEEL=$(ls dist/*.whl 2>/dev/null | head -1)
-          if [ -z "$WHEEL" ]; then
-            echo "::error::No wheel found in dist/"
-            exit 1
-          fi
-          if ! echo "$WHEEL" | grep -q "${EXPECTED}"; then
-            echo "::error::Wheel ${WHEEL} does not contain expected version ${EXPECTED}"
-            exit 1
-          fi
-          echo "Verified: ${WHEEL} matches version ${EXPECTED}"
+          uv run --frozen kaclm release-verify --tag "$TAG" --dist dist
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -130,11 +74,11 @@ jobs:
         with:
           verbose: 'true'
   image:
-    needs: [bump, publish]
+    needs: [build, publish]
     permissions:
       contents: read
       packages: write
     uses: ./.github/workflows/ghcr.yml
     with:
-      source_ref: ${{ needs.bump.outputs.commit }}
-      tag: ${{ needs.bump.outputs.version }}
+      source_ref: ${{ needs.build.outputs.commit }}
+      tag: ${{ needs.build.outputs.version }}

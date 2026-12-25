@@ -1,0 +1,164 @@
+# Release, step 1 of 2: bump the version, prove it builds, then open a PR.
+#
+# The PR opens only if the bumped source passes its tests and builds, so a broken
+# release never reaches main. If this fails, fix main and run it again: it reuses
+# the same version and branch. It also refuses to bump past a version that was
+# never published.
+#
+# Next: merge the PR. "Create Draft Release" then drafts the GitHub release from
+# that commit; publishing the draft tags it and starts release.yml.
+
+---
+name: Prepare Release
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, or 'auto' for the unpublished or next version"
+        default: auto
+        required: true
+      allow_unpublished:
+        description: Abandon an earlier version that never reached PyPI
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      branch: ${{ steps.bump.outputs.branch }}
+      commit_sha: ${{ steps.bump.outputs.commit_sha }}
+      version: ${{ steps.bump.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with: { python-version: '3.14' }
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          enable-cache: false
+
+      - name: Sync release tools
+        run: uv sync --frozen --group dev --no-install-project
+
+      # Include the MkDocs mirror in the same commit kaclm pushes and verifies.
+      - name: Configure release commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cat > .git/hooks/pre-commit <<'HOOK'
+          #!/bin/sh
+          set -eu
+          cp CHANGELOG.md docs/CHANGELOG.md
+          git add -- docs/CHANGELOG.md
+          HOOK
+          chmod +x .git/hooks/pre-commit
+
+      # --no-skip-ci: merging a [skip ci] commit would skip the draft release.
+      - name: Bump version and push branch
+        id: bump
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          ABANDON: ${{ inputs.allow_unpublished && '--allow-unpublished' || '' }}
+        run: |
+          gh auth setup-git --hostname github.com
+          uv run --no-sync kaclm release-bump --version "$VERSION" --base main \
+            --check-pypi mastodon-mock \
+            --no-skip-ci --github-output --yes ${ABANDON:+"$ABANDON"}
+
+  check:
+    runs-on: ubuntu-latest
+    needs: bump
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.bump.outputs.commit_sha }}
+          persist-credentials: false
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with: { python-version: '3.14' }
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          enable-cache: false
+
+      - name: Set up Node for the Angular wheel build
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Build admin UI
+        run: make ui
+      - name: Sync dependencies
+        run: uv sync --frozen --all-extras
+
+      - name: Run quality gates
+        run: |
+          cmp CHANGELOG.md docs/CHANGELOG.md
+          uv run --frozen make check-ci
+
+      - name: Build and verify
+        env:
+          VERSION: ${{ needs.bump.outputs.version }}
+        run: |
+          uv build --no-sources
+          uv run --frozen kaclm release-verify --version "$VERSION" --dist dist
+          uv run --frozen --with 'twine>=7' twine check --strict dist/*
+
+  pull-request:
+    runs-on: ubuntu-latest
+    needs: [bump, check]
+    # The branch is main itself when the version was already prepared.
+    if: needs.bump.outputs.branch != 'main'
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with: { python-version: '3.14' }
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          enable-cache: false
+
+      - name: Sync release tools
+        run: uv sync --frozen --group dev --no-install-project
+
+      - name: Open release PR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.bump.outputs.branch }}
+          VERSION: ${{ needs.bump.outputs.version }}
+        run: >-
+          uv run --no-sync kaclm github-pr --repository "$GITHUB_REPOSITORY"
+          --head "$BRANCH" --base main --no-skip-ci
+          --title "chore: release $VERSION"
+          --body "Prepare Release tested and built $VERSION. Merge this PR, then review and publish the generated draft."
