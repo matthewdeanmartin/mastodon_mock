@@ -4,7 +4,7 @@ version = "0.9.0"
 description = "Stateful in-memory/SQLite mock of the Mastodon REST API for testing Mastodon clients"
 readme = "README.md"
 authors = [{ name = "Matthew Martin", email = "matthewdeanmartin@gmail.com" }]
-keywords = ["mastodon", "mock", "fastapi", "testing", "fediverse", "rest-api", "mastodon.py"]
+keywords = ["mastodon", "mastodon-api", "mock-server", "api-testing", "fastapi", "mocking"]
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
