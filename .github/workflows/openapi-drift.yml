@@ -54,6 +54,9 @@ jobs:
         uses: actions/setup-node@v7.2.0
         with:
           node-version: '26'
+      - name: Install the latest npm
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/.github/npm.sh"
       # Keep the stable conformance baseline intact. Latest documentation can
       # describe unreleased APIs even when its info.version still says 4.7.0.
       - name: Fetch upstream Mastodon OpenAPI schema

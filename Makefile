@@ -365,7 +365,7 @@ dev-status:
 gha-validate:
 	@echo "Validating GitHub Actions workflows"
 	@$(UV) run python -c "import pathlib, yaml; [yaml.safe_load(p.read_text(encoding='utf-8')) for p in pathlib.Path('$(GHA_WORKFLOWS)').glob('*.yml')]; print('YAML parse OK')"
-	@uvx zizmor --no-progress --no-exit-codes .
+	@uvx zizmor --no-progress .
 
 gha-pin:
 	@echo "Pinning GitHub Actions to current commit SHAs"
