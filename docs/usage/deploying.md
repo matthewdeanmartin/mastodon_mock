@@ -4,7 +4,7 @@
 the mock or point a remote client at it). The lite UI ships with the server;
 standalone Mawkingbird is maintained separately. This page covers:
 
-1. [Running the Docker image](#docker-image) (from GHCR or built locally).
+1. [Building and running the Docker image](#docker-image).
 1. [One-click PaaS deploys](#one-click-paas-deploys) (Render, Railway, Koyeb,
    PythonAnywhere) using the manifests in
    [`examples/deploy/`](https://github.com/matthewdeanmartin/mastodon_mock/tree/main/examples/deploy).
@@ -20,17 +20,15 @@ not as a real instance, and don't put private data in it.
 The image bundles the server and the web UI (served at `/_ui/`). It honors `$PORT` and
 binds whatever host you pass, so it works as-is on most container platforms.
 
-### Pull from GHCR
-
-Released versions are published to the GitHub Container Registry:
+No prebuilt image is published. Build one from a checkout. The `Dockerfile` compiles the
+UI and builds the wheel from source:
 
 ```bash
-docker pull ghcr.io/matthewdeanmartin/mastodon_mock:latest
-docker run --rm -p 8000:8000 ghcr.io/matthewdeanmartin/mastodon_mock:latest
+docker build -t mastodon_mock .
+docker run --rm -p 8000:8000 mastodon_mock
 ```
 
-Then open `http://127.0.0.1:8000/_ui/`. Tags include `latest`, the release semver
-(`X.Y.Z`, `X.Y`, `X`), and the commit SHA.
+Then open `http://127.0.0.1:8000/_ui/`.
 
 The default command is `serve --host 0.0.0.0` with `PORT=8000`. Override it to customize:
 
@@ -38,23 +36,13 @@ The default command is `serve --host 0.0.0.0` with `PORT=8000`. Override it to c
 # A persistent file-backed DB on a mounted volume, on a custom port.
 docker run --rm -p 9000:9000 -e PORT=9000 \
   -v "$PWD/data:/data" \
-  ghcr.io/matthewdeanmartin/mastodon_mock:latest \
+  mastodon_mock \
   serve --host 0.0.0.0 --database /data/mock.sqlite
 
 # A rich demo community.
 docker run --rm -p 8000:8000 \
-  ghcr.io/matthewdeanmartin/mastodon_mock:latest \
+  mastodon_mock \
   serve --host 0.0.0.0 --in-memory --demo
-```
-
-### Build it yourself
-
-The repository `Dockerfile` is a multi-stage source build (it compiles the UI and builds
-a wheel — no PyPI dependency), so you can build from a checkout:
-
-```bash
-docker build -t mastodon_mock .
-docker run --rm -p 8000:8000 mastodon_mock
 ```
 
 ## Binding: host and port

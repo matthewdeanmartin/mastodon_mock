@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Python 3.15 support.
 
+### Removed
+- Container images are no longer published to GHCR. Build one from the `Dockerfile`.
+
 ## [0.9.0] - 2026-12-25
 ### Added
 - Test clients against an experimental GoToSocial backend with `mastodon_mock serve --backend gotosocial --demo`. It runs on port 3001 with its own accounts, database, ULIDs, and paginated timelines.

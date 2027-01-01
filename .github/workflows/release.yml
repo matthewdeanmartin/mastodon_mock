@@ -77,12 +77,3 @@ jobs:
         uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           verbose: 'true'
-  image:
-    needs: [build, publish]
-    permissions:
-      contents: read
-      packages: write
-    uses: $/.github/workflows/ghcr.yml
-    with:
-      source_ref: ${{ needs.build.outputs.commit }}
-      tag: ${{ needs.build.outputs.version }}

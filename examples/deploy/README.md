@@ -21,22 +21,21 @@ The image/CLI already satisfies what these platforms need:
 | Platform | Mechanism | Streaming (SSE/WS) | Persistence on free tier |
 |---|---|---|---|
 | Render | Docker (`render.yaml` blueprint) | ✅ | Ephemeral; add a disk for persistence |
-| Railway | GHCR image (`railway.toml`) | ✅ | Ephemeral; add a volume for persistence |
-| Koyeb | GHCR image (`koyeb.md`) | ✅ | Ephemeral; add a volume for persistence |
+| Railway | Dockerfile build (`railway.toml`) | ✅ | Ephemeral; add a volume for persistence |
+| Koyeb | Dockerfile build (`koyeb.md`) | ✅ | Ephemeral; add a volume for persistence |
 | PythonAnywhere | Manual ASGI/WSGI (`pythonanywhere.md`) | ❌ (WSGI) | Persistent home directory |
 
 "Ephemeral" means the SQLite database resets on each redeploy. To keep data, mount a
 volume and point the server at it with `serve --host 0.0.0.0 --database /data/mock.sqlite`.
 
-## Image reference
+## Image
 
-The manifests pull `ghcr.io/matthewdeanmartin/mastodon_mock:latest`. Pin a specific
-version tag (`:X.Y.Z`) for reproducible deploys. Render's blueprint builds from the
-repository `Dockerfile` instead, so it doesn't depend on a published image.
+No prebuilt image is published. Render, Railway and Koyeb build the repository
+`Dockerfile`. Deploy from a release tag or your own fork for reproducible builds.
 
 ## Files
 
 - `render.yaml` — Render Blueprint (Docker web service).
-- `railway.toml` — Railway service config (GHCR image).
+- `railway.toml` — Railway service config (Dockerfile build).
 - `koyeb.md` — Koyeb one-click / CLI instructions.
 - `pythonanywhere.md` — PythonAnywhere manual setup (with the streaming caveat).
